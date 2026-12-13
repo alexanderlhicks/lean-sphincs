@@ -27,7 +27,7 @@ variable (f : HashInput → HashOutput) (table : HiddenGraph.Table)
 def SignedRevealed (parameter : PublicParameter) (data : PublicData) (log : QueryLog SigningSpec)
     (reveals : List HiddenGraph.Coordinate) : Prop :=
   ∀ entry ∈ log, ∀ signature, entry.2 = some signature →
-    (∃ pair, assembledEncodings f parameter data (digestIndex (evalWithAnswerFn f
+    (∃ pair, assembledEncodings ⟨f⟩ parameter data (digestIndex (evalWithAnswerFn ⟨f⟩
         (messageDigest parameter data.root entry.1 signature.randomness : OracleComp HashSpec MessageDigest))) = some pair) ∧
     ∀ coordinate ∈ revealsOf f parameter data entry.1 signature.randomness, coordinate ∈ reveals
 
@@ -46,13 +46,13 @@ theorem signedRevealed_append (parameter : PublicParameter) (data : PublicData)
 omit [ShakeTable] in
 theorem assembled_some (parameter : PublicParameter) (data : PublicData) (message : Message)
     (randomness : Randomness) (signature : Signature)
-    (h : assembled f parameter data table message randomness = some signature) :
+    (h : assembled ⟨f⟩ parameter data table message randomness = some signature) :
     signature.randomness = randomness ∧
-      ∃ pair, assembledEncodings f parameter data (digestIndex (evalWithAnswerFn f
+      ∃ pair, assembledEncodings ⟨f⟩ parameter data (digestIndex (evalWithAnswerFn ⟨f⟩
         (messageDigest parameter data.root message randomness : OracleComp HashSpec MessageDigest))) = some pair := by
   unfold assembled at h
   dsimp only at h
-  cases hfound : assembledEncodings f parameter data (digestIndex (evalWithAnswerFn f
+  cases hfound : assembledEncodings ⟨f⟩ parameter data (digestIndex (evalWithAnswerFn ⟨f⟩
       (messageDigest parameter data.root message randomness : OracleComp HashSpec MessageDigest))) with
   | none => rw [hfound] at h; cases h
   | some pair =>
@@ -69,7 +69,7 @@ theorem signLoop_revealed (parameter : PublicParameter) (data : PublicData) (mes
     (hresult : result ∈ support (costRun f table (withReveals
       (signCostSourceLoop parameter data message attempts randomness)))) :
     ∀ signature, result.1.1 = some signature →
-      (∃ pair, assembledEncodings f parameter data (digestIndex (evalWithAnswerFn f
+      (∃ pair, assembledEncodings ⟨f⟩ parameter data (digestIndex (evalWithAnswerFn ⟨f⟩
         (messageDigest parameter data.root message signature.randomness : OracleComp HashSpec MessageDigest))) = some pair) ∧
       result.1.2 = revealsOf f parameter data message signature.randomness := by
   induction attempts generalizing result randomness with
@@ -98,7 +98,7 @@ theorem sign_revealed (parameter : PublicParameter) (data : PublicData) (message
     (result : RunResult (Option Signature))
     (hresult : result ∈ support (costRun f table (withReveals (signCostSource parameter data message)))) :
     ∀ signature, result.1.1 = some signature →
-      (∃ pair, assembledEncodings f parameter data (digestIndex (evalWithAnswerFn f
+      (∃ pair, assembledEncodings ⟨f⟩ parameter data (digestIndex (evalWithAnswerFn ⟨f⟩
         (messageDigest parameter data.root message signature.randomness : OracleComp HashSpec MessageDigest))) = some pair) ∧
       result.1.2 = revealsOf f parameter data message signature.randomness := by
   rw [signCostSource] at hresult
@@ -147,7 +147,7 @@ theorem interaction_revealed (parameter : PublicParameter) (data : PublicData)
         simp at h
       · change first ∈ support (costRun f table (withReveals
           ((QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-            (fun message => signCostSource parameter data message)) message).run)) at hfirst
+            ⟨fun message => signCostSource parameter data message⟩) message).run)) at hfirst
         rw [QueryImpl.run_withLogging_apply] at hfirst
         obtain ⟨signed, hsigned, final, hfinal, rfl⟩ := costRun_withReveals_bind f table _ _ first hfirst
         rw [costRun_withReveals_pure, support_pure, Set.mem_singleton_iff] at hfinal
@@ -192,9 +192,9 @@ theorem SignedRevealed.fors_mem {parameter : PublicParameter} {data : PublicData
     (hentry : entry ∈ log) (signature : Signature) (hsig : entry.2 = some signature) (κ : FTree)
     (k : Fin 2) :
     HiddenGraph.Coordinate.fors
-      (digestIndex (evalWithAnswerFn f (messageDigest parameter data.root entry.1
+      (digestIndex (evalWithAnswerFn ⟨f⟩ (messageDigest parameter data.root entry.1
         signature.randomness : OracleComp HashSpec MessageDigest))) κ
-      (digestLeaves (evalWithAnswerFn f (messageDigest parameter data.root entry.1
+      (digestLeaves (evalWithAnswerFn ⟨f⟩ (messageDigest parameter data.root entry.1
         signature.randomness : OracleComp HashSpec MessageDigest)) κ) k ∈ reveals := by
   obtain ⟨⟨pair, hpair⟩, hsub⟩ := h entry hentry signature hsig
   apply hsub

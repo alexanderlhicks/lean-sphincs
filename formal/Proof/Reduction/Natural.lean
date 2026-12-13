@@ -318,9 +318,9 @@ end SchemeHom
 /-! ### The table interpretation -/
 
 /-- The two hash oracles in the one-oracle world: a SHAKE256 query is `tableQuery`. -/
-noncomputable def tableImpl [ShakeTable] : QueryImpl HashesSpec (OracleComp HashSpec)
+noncomputable def tableImpl [ShakeTable] : QueryImpl HashesSpec (OracleComp HashSpec) := ⟨fun
   | .inl input => liftM (HashSpec.query input)
-  | .inr input => tableQuery input
+  | .inr input => tableQuery input⟩
 
 noncomputable def tableHom [ShakeTable] : SchemeHom (OracleComp HashesSpec) (OracleComp HashSpec) where
   map := fun x => simulateQ tableImpl x

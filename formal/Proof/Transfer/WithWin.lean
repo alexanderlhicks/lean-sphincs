@@ -46,7 +46,7 @@ noncomputable def forgeryGameWithWin (scheme : SchemeWithWin Seed PK SK Req Resp
     (simulateQ
       (QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) +
-      QueryImpl.withLogging (spec := Req →ₒ Resp) (scheme.sign secretKey)) (adversary pk)).run
+      QueryImpl.withLogging (spec := Req →ₒ Resp) ⟨scheme.sign secretKey⟩) (adversary pk)).run
   let verified ← scheme.verify pk forgery
   return scheme.winningCondition log forgery && verified
 

@@ -155,7 +155,7 @@ noncomputable def resultsOf (parameter : PublicParameter) (message : OtsKey → 
   fun key => Prefix.firstEncoding f parameter key.1 key.2.1 key.2.2 (message key) encodingAttemptLimit 0
 
 theorem extend_agrees (cache : QueryCache HashSpec) (table : Eager.Table) :
-    cache.AgreesWithFn (extend cache table) := fun input answer h => by
+    cache.AgreesWithFn ⟨extend cache table⟩ := fun input answer h => by
   simp [extend, h]
 
 theorem evalDist_expose_prep {A α : Type}
@@ -166,18 +166,18 @@ theorem evalDist_expose_prep {A α : Type}
     (hshort : OnlyShort computation) (known : HiddenReveal.Knowledge HiddenGraph.Coordinate)
     (cs : (OtsKey → Option (Counter × Encoding)) → List Coordinate) :
     (($ᵗ Eager.Table) >>= fun outside =>
-        exposeR (cs (resultsOf parameter message (extend base outside))) known >>= fun known' =>
+        exposeR (cs (resultsOf parameter message ⟨extend base outside⟩)) known >>= fun known' =>
           HiddenRows.stoppedExperiment model (extend base outside) computation known') =ᵈ ((simulateQ randomOracle (searchAll parameter message)).run base >>= fun prepared =>
         exposeR (cs prepared.1) known >>= fun known' =>
           Option.map Prod.fst <$> HiddenOutside.stoppedExperiment model computation known' prepared.2) := by
   refine (evalDist_eager_prefix (searchAll parameter message) (Only.searchAll parameter message hmessage) base
-    (fun f => exposeR (cs (resultsOf parameter message f)) known >>= fun known' =>
+    (fun f => exposeR (cs (resultsOf parameter message ⟨f⟩)) known >>= fun known' =>
       HiddenRows.stoppedExperiment model f computation known')).trans ?_
   refine OracleComp.EvalDistEq.bind_congr_of_support _ fun prepared hprepared => ?_
-  have hres : ∀ outside, resultsOf parameter message (extend prepared.2 outside) = prepared.1 := by
+  have hres : ∀ outside, resultsOf parameter message ⟨extend prepared.2 outside⟩ = prepared.1 := by
     intro outside
     funext key
-    exact (preparation_support parameter message base prepared hprepared (extend prepared.2 outside)
+    exact (preparation_support parameter message base prepared hprepared ⟨extend prepared.2 outside⟩
       (extend_agrees _ _)).2 key
   simp only [hres]
   refine (OracleComp.EvalDistEq.bind_bind_swap _ _ _).trans ?_

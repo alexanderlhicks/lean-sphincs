@@ -158,11 +158,11 @@ def revealTail (u : Fin N) (index : Index) (sel : Sel) : KeyProg N Tail := do
 
 /-- The queries of the game with the keys of the table: the world is passed on, the queries to the
 keys are answered by reveals. -/
-def keysImpl : QueryImpl (GameSpec N) (KeyProg N)
+def keysImpl : QueryImpl (GameSpec N) (KeyProg N) := ⟨fun
   | .inl (.inl n) => sample n
   | .inl (.inr x) => oracle x
   | .inr (.inl (u, message)) => revealWalk u message
-  | .inr (.inr (u, index, sel)) => revealTail u index sel
+  | .inr (.inr (u, index, sel)) => revealTail u index sel⟩
 
 /-! ## The reveals of a table -/
 

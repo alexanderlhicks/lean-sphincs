@@ -31,9 +31,9 @@ variable {Seed PK SK M Sig : Type}
 of `π` or `π⁻¹` as it is, a signing request without its user. -/
 def toOneKey :
     QueryImpl (RandomPermutationOracles + SigningOracle 1 M Sig)
-      (OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)))
+      (OracleComp (RandomPermutationOracles + (M →ₒ Option Sig))) := ⟨fun
   | .inl t => liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inl t))
-  | .inr (_, message) => liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inr message))
+  | .inr (_, message) => liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inr message))⟩
 
 /-- The adversary of the one-key game made from an adversary against one user: the user dropped
 from its signing requests and from its forgery. -/
@@ -94,7 +94,9 @@ theorem run_countedOracles_one {α : Type} (secretKeys : Fin 1 → SK)
       simp [SingleUser.countedOracles, toOneKey, ih]
     · obtain rfl : user = 0 := Subsingleton.elim _ _
       rw [usersRun_query_bind_inr, map_bind]
-      simp only [simulateQ_bind, simulateQ_spec_query, toOneKey]
+      have hquery : (toOneKey (.inr (0, message)) : OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) _) =
+          liftM ((RandomPermutationOracles + (M →ₒ Option Sig)).query (.inr message)) := rfl
+      simp only [simulateQ_bind, simulateQ_spec_query, hquery]
       simp [SingleUser.countedOracles, ih, oneKeyEntry]
 
 /-- The count `sign` of the adversary's phase is the length of the transcript. -/

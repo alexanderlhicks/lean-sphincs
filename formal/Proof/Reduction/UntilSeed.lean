@@ -23,11 +23,11 @@ attribute [local instance] Classical.propDecidable
 /-- Private draws are real, ordinary queries read a fixed function, reveals read a fixed table, and
 honest-work ticks are free (their cost is kept in the trace). -/
 noncomputable def fixedCostP (f : HashInput → HashOutput) (table : HiddenGraph.Table) :
-    QueryImpl CostSpec ProbComp
+    QueryImpl CostSpec ProbComp := ⟨fun
   | .inl (.inl draw) => liftM (unifSpec.query draw)
   | .inl (.inr (.inl input)) => pure (f input)
   | .inl (.inr (.inr coordinate)) => pure (table coordinate)
-  | .inr _ => pure ()
+  | .inr _ => pure ()⟩
 
 noncomputable def costRun {α : Type} (f : HashInput → HashOutput) (table : HiddenGraph.Table)
     (computation : OracleComp CostSpec α) : ProbComp (α × List (Entry HashInput)) :=
@@ -48,7 +48,7 @@ theorem costRun_query_bind {α : Type} (f : HashInput → HashOutput) (table : H
 /-- The PMF handler underneath the cost writer. -/
 noncomputable def fixedCostPMF (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table) :
     QueryImpl CostSpec PMF :=
-  fun | .inl request => GraphView.fixedSource f table request | .inr _ => PMF.pure ()
+  ⟨fun | .inl request => GraphView.fixedSource f table request | .inr _ => PMF.pure ()⟩
 
 theorem run_withAddCost_trace {m : Type → Type} [Monad m] [LawfulMonad m] {α : Type}
     (impl : QueryImpl CostSpec m) (computation : OracleComp CostSpec α) :

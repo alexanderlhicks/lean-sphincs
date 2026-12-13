@@ -28,7 +28,7 @@ noncomputable def countedOracles
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) (secretKey : SecretKey) :
     QueryImpl (RandomPermutationOracles + (Message →ₒ Option Signature))
       (StateT (QueryLog (Message →ₒ Option Signature) × QueryCounts)
-        (OracleComp RandomPermutationOracles))
+        (OracleComp RandomPermutationOracles)) := ⟨fun
   -- a coin, or a call of `π` or `π⁻¹`
   | .inl t => do
       -- count the call as `direct` (a coin costs nothing)
@@ -44,7 +44,7 @@ noncomputable def countedOracles
       modify fun state ↦ (state.1 ++ [⟨message, answer⟩],
         state.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer calls)
       -- answer the adversary
-      return answer
+      return answer⟩
 
 /-- The game: key generation, then the adversary with `countedOracles`, which returns a message and
 a signature, then their verification. It returns whether the adversary wins (the verifier accepts

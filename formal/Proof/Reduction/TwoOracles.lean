@@ -39,7 +39,7 @@ theorem simulateQ_countHashes₂ {α : Type} (comp : OracleComp HashWorld α) :
     simulateQ romImpl₂ (countHashes₂ comp) = (simulateQ Game.countedOracle comp).run := by
   rw [countHashes₂, QueryCap.simulate_withCost]
   congr 2
-  funext input
+  refine QueryImpl.ext fun input => ?_
   cases input <;> simp only [romImpl₂, Game.countedOracle, QueryImpl.withAddCost_apply] <;> rfl
 
 def joinCache (kc : QueryCache HashSpec) (sc : QueryCache ShakeSpec) : QueryCache HashesSpec :=
@@ -202,10 +202,10 @@ noncomputable def absorbShake (gs : STable short) (input : HashInput) :
 omit [Finite {input : HashInput // short input}] in
 /-- The two-oracle world in the one-oracle world: SHAKE256 queries absorbed, the others forwarded. -/
 noncomputable def absorbW (gs : STable short) :
-    QueryImpl HashWorld (StateT (QueryCache ShakeSpec) (OracleComp OracleWorld))
+    QueryImpl HashWorld (StateT (QueryCache ShakeSpec) (OracleComp OracleWorld)) := ⟨fun
   | .inl draw => forwardW (.inl draw)
   | .inr (.inl input) => forwardW (.inr input)
-  | .inr (.inr input) => absorbShake short gs input
+  | .inr (.inr input) => absorbShake short gs input⟩
 
 noncomputable def runAbsorbed {α : Type} (gs : STable short) (comp : OracleComp HashWorld α)
     (st : QueryCache ShakeSpec) (kc : QueryCache HashSpec) : ProbComp α :=

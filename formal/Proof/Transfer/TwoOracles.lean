@@ -390,14 +390,14 @@ theorem cut_xofJoin (R : XofReading W₂ K r nb n₂) (k : K) (v : Fin nb → Ve
 variable (j : Vector UInt8 r ≃ A × B) (R : XofReading W₂ K r nb n₂)
 
 /-- A game read in the block model: an honest call reads the `A` part or first bytes of blocks. -/
-def mixedToWide : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r))
+def mixedToWide : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r)) := ⟨fun
   | .inl n => liftM ((unifSpec + WideSpec X Y r).query (.inl n))
   | .inr (.inl (.inl x)) =>
       (fun w : Vector UInt8 r ↦ (j w).1) <$> hq (hs := WideSpec X Y r) (.inl x)
   | .inr (.inl (.inr (y, k))) =>
       (fun ws : List (Vector UInt8 r) ↦ R.rd k ((ws.flatMap Vector.toList).take (R.len k))) <$>
         (List.range ((R.len k - 1) / r + 1)).mapM fun i ↦ hq (hs := WideSpec X Y r) (.inr (y, i))
-  | .inr (.inr t) => hq (hs := WideSpec X Y r) t
+  | .inr (.inr t) => hq (hs := WideSpec X Y r) t⟩
 
 /-- The `nb` blocks of the input `y` that a query touches, asked in order; nothing otherwise. -/
 def allBlocks (nb : ℕ) : (MixedSpec X Y A W₂ K r).Domain →
@@ -411,13 +411,13 @@ def allBlocks (nb : ℕ) : (MixedSpec X Y A W₂ K r).Domain →
 
 /-- `mixedToWide`, every query asking `allBlocks` first. -/
 def mixedToWideAll : QueryImpl (MixedSpec X Y A W₂ K r) (OracleComp (unifSpec + WideSpec X Y r)) :=
-  fun t ↦ allBlocks nb t >>= fun _ ↦ mixedToWide j R t
+  ⟨fun t ↦ allBlocks nb t >>= fun _ ↦ mixedToWide j R t⟩
 
 /-- A game read in the five-oracle model: a block is made of the first oracle and the `B` parts, or
 of the second and the tails. With `dummy`, an honest call also asks its private oracle, unused. -/
 noncomputable def mixedToFive (dummy : Bool) :
     QueryImpl (MixedSpec X Y A W₂ K r)
-      (OracleComp (unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂)))
+      (OracleComp (unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂))) := ⟨fun
   | .inl n => liftM ((unifSpec + FiveSpec X Y A B W₂ r (r * nb - n₂)).query (.inl n))
   | .inr (.inl (.inl x)) =>
       hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inl (.inl x)) >>= fun a ↦
@@ -439,7 +439,7 @@ noncomputable def mixedToFive (dummy : Bool) :
         hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inl (.inr y)) >>= fun s ↦
           hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inr (.inr (.inl y))) >>= fun t ↦
             pure ((xofJoin R).symm (s, t) ⟨i, h⟩)
-      else hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inr (.inr (.inr (y, i))))
+      else hq (hs := FiveSpec X Y A B W₂ r (r * nb - n₂)) (.inr (.inr (.inr (y, i))))⟩
 
 /-- A private part at a point: the part in the table, or a fresh uniform one, recorded. -/
 noncomputable def privStep {tl : ℕ} (t : (PrivSpec X Y B r tl).Domain)
@@ -452,7 +452,7 @@ noncomputable def privStep {tl : ℕ} (t : (PrivSpec X Y B r tl).Domain)
 answer completed by a `B` part or a tail from the table in the state, or a block of the table. -/
 noncomputable def mixedToNarrow :
     QueryImpl (MixedSpec X Y A W₂ K r)
-      (StateT (Priv X Y B r nb n₂) (OracleComp (unifSpec + NarrowSpec X Y A W₂)))
+      (StateT (Priv X Y B r nb n₂) (OracleComp (unifSpec + NarrowSpec X Y A W₂))) := ⟨fun
   | .inl n => StateT.mk fun c ↦
       (·, c) <$> liftM ((unifSpec + NarrowSpec X Y A W₂).query (.inl n))
   | .inr (.inl (.inl x)) => StateT.mk fun c ↦
@@ -467,7 +467,7 @@ noncomputable def mixedToNarrow :
         hq (hs := NarrowSpec X Y A W₂) (.inr y) >>= fun s ↦
           privStep (A := A) (W₂ := W₂) (.inr (.inl y)) c >>= fun p ↦
             pure ((xofJoin R).symm (s, p.1) ⟨i, h⟩, p.2)
-      else privStep (A := A) (W₂ := W₂) (.inr (.inr (y, i))) c
+      else privStep (A := A) (W₂ := W₂) (.inr (.inr (y, i))) c⟩
 
 /-! ### Hash calls of the two-oracle model -/
 

@@ -1099,7 +1099,7 @@ theorem bad_of_accepted (hb : 0 < keptHeight topLayer) (keyOutput : HashOutput) 
 
 /-- Prepared answers take priority over a sample function. -/
 def preferCache (cache : QueryCache HashSpec) (f : QueryImpl HashSpec Id) : QueryImpl HashSpec Id :=
-  fun input => (cache input).getD (f input)
+  ⟨fun input => (cache input).getD (f input)⟩
 
 omit [ShakeTable] in
 theorem preferCache_agrees (cache : QueryCache HashSpec) (f : QueryImpl HashSpec Id) :
@@ -1134,6 +1134,7 @@ theorem encoding_preferCache (keyOutput : HashOutput) (highs : CoordinateHighs) 
     f (Wots.encodingInput (truncateHash keyOutput) lay tree leaf message counter) =
       preferCache prepCache f (Wots.encodingInput (truncateHash keyOutput) lay tree leaf message counter) := by
   unfold preferCache
+  dsimp only
   cases hp : prepCache (Wots.encodingInput (truncateHash keyOutput) lay tree leaf message counter) with
   | none => exact (Option.getD_none).symm
   | some answer =>

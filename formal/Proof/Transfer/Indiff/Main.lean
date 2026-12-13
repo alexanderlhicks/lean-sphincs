@@ -1437,7 +1437,7 @@ theorem mem_support_fold_comb (t : (dSpec Msg Dg (SpState Dg E C)).Domain)
     (sel : (t : (dSpec Msg Dg (SpState Dg E C)).Domain) →
       (dSpec Msg Dg (SpState Dg E C)).Range t × (dSpec Msg Dg (SpState Dg E C)).Range t →
         (dSpec Msg Dg (SpState Dg E C)).Range t)
-    (hz : z ∈ support ((foldRO (fun t ↦ sel t <$> combStep P iv t) t).run s)) :
+    (hz : z ∈ support ((foldRO ⟨fun t ↦ sel t <$> combStep P iv t⟩ t).run s)) :
     ∃ w ∈ support ((simulateQ (aSpec Msg Dg E C).romImpl
       ((combStep P iv t).run s.1)).run s.2), z.2 = (w.1.2, w.2) := by
   rw [foldRO_run] at hz
@@ -1451,7 +1451,7 @@ theorem inv_fold_step (sel : (t : (dSpec Msg Dg (SpState Dg E C)).Domain) →
         (dSpec Msg Dg (SpState Dg E C)).Range t)
     (t : (dSpec Msg Dg (SpState Dg E C)).Domain)
     (s : CState Dg E C Msg × ACache Msg Dg E C) (hs : Inv P iv s.1 s.2)
-    {z} (hz : z ∈ support ((foldRO (fun t ↦ sel t <$> combStep P iv t) t).run s)) :
+    {z} (hz : z ∈ support ((foldRO ⟨fun t ↦ sel t <$> combStep P iv t⟩ t).run s)) :
     Inv P iv z.2.1 z.2.2 := by
   obtain ⟨w, hw, hz2⟩ := mem_support_fold_comb P iv t s sel hz
   rw [hz2]
@@ -1463,7 +1463,7 @@ theorem diff_imp_bad_or_EC (sel : (t : (dSpec Msg Dg (SpState Dg E C)).Domain) �
       (dSpec Msg Dg (SpState Dg E C)).Range t × (dSpec Msg Dg (SpState Dg E C)).Range t →
         (dSpec Msg Dg (SpState Dg E C)).Range t) {α : Type}
     (oa : OracleComp (dSpec Msg Dg (SpState Dg E C)) α)
-    {z} (hz : z ∈ support ((simulateQ (foldRO (fun t ↦ sel t <$> combStep P iv t)) oa).run
+    {z} (hz : z ∈ support ((simulateQ (foldRO ⟨fun t ↦ sel t <$> combStep P iv t⟩) oa).run
       ((CState.init iv : CState Dg E C Msg), ∅))) :
     z.2.1.diff = true → z.2.1.bad = true ∨ EC P iv z.2.1.vis z.2.2 := by
   have hI := simulateQ_run_preserves_inv_of_query (spec' := unifSpec) _ (fun s ↦ Inv P iv s.1 s.2)
@@ -2601,9 +2601,9 @@ theorem prEvent_uniform_mem_le (l : List S) :
     _ ≤ l.length := List.toFinset_card_le l
 
 noncomputable def permExt {σ : Type} (impl : QueryImpl (permutationOracleSpec S) (StateT σ ProbComp)) :
-    QueryImpl (unifSpec + permutationOracleSpec S) (StateT σ ProbComp)
+    QueryImpl (unifSpec + permutationOracleSpec S) (StateT σ ProbComp) := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
-  | .inr q => impl q
+  | .inr q => impl q⟩
 
 def permWeight : (unifSpec + permutationOracleSpec S).Domain → ℕ
   | .inl _ => 0
@@ -2611,7 +2611,7 @@ def permWeight : (unifSpec + permutationOracleSpec S).Domain → ℕ
 
 /-- The lazy permutation with a collision flag: a fresh answer is drawn uniformly; when it
 falls on a used point the flag rises and the answer is redrawn outside the used points. -/
-noncomputable def permFlag : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S × Bool) ProbComp)
+noncomputable def permFlag : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S × Bool) ProbComp) := ⟨fun
   | .forward x => StateT.mk fun s ↦
       match forwardLookup s.1 x with
       | some y => pure (y, s)
@@ -2629,10 +2629,10 @@ noncomputable def permFlag : QueryImpl (permutationOracleSpec S) (StateT (Permut
         if u ∈ s.1.map Prod.fst then do
           let x ← uniformAvoiding (s.1.map Prod.fst)
           pure (x, ((x, y) :: s.1, true))
-        else pure (u, ((u, y) :: s.1, s.2))
+        else pure (u, ((u, y) :: s.1, s.2))⟩
 
 /-- The lazy random function with a collision flag, raised when a fresh answer hits a used point. -/
-noncomputable def funFlag : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S × Bool) ProbComp)
+noncomputable def funFlag : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S × Bool) ProbComp) := ⟨fun
   | .forward x => StateT.mk fun s ↦
       match forwardLookup s.1 x with
       | some y => pure (y, s)
@@ -2646,7 +2646,7 @@ noncomputable def funFlag : QueryImpl (permutationOracleSpec S) (StateT (Permuta
       | none => do
         let u ← $ᵗ S
         if u ∈ s.1.map Prod.fst then pure (u, ((u, y) :: s.1, true))
-        else pure (u, ((u, y) :: s.1, s.2))
+        else pure (u, ((u, y) :: s.1, s.2))⟩
 
 theorem permFlag_proj (q : PermutationQuery S) (s : PermutationEdges S × Bool) :
     Prod.map id Prod.fst <$> (permFlag q).run s =ᵈ (lazyRandomPermutation q).run s.1 := by
@@ -2836,12 +2836,12 @@ variable {Dg E C Msg : Type}
 
 /-- The distinguisher's queries in the permutation model: a hash query becomes the sponge's. -/
 noncomputable def toPerm : QueryImpl (dSpec Msg Dg (SpState Dg E C))
-    (OracleComp (unifSpec + permutationOracleSpec (SpState Dg E C)))
+    (OracleComp (unifSpec + permutationOracleSpec (SpState Dg E C))) := ⟨fun
   | .inl n => liftM ((unifSpec + permutationOracleSpec (SpState Dg E C)).query (.inl n))
   | .inr (.inl m) => (spongeWith P iv (fun x ↦
       liftM ((unifSpec + permutationOracleSpec (SpState Dg E C)).query (.inr (.forward x)))) m :
       OracleComp (unifSpec + permutationOracleSpec (SpState Dg E C)) (List Dg))
-  | .inr (.inr q) => liftM ((unifSpec + permutationOracleSpec (SpState Dg E C)).query (.inr q))
+  | .inr (.inr q) => liftM ((unifSpec + permutationOracleSpec (SpState Dg E C)).query (.inr q))⟩
 
 theorem simulateQ_absorbStates {σ : Type}
     (impl : QueryImpl (unifSpec + permutationOracleSpec (SpState Dg E C)) (StateT σ ProbComp))
@@ -2859,7 +2859,7 @@ theorem realGame_eq_toPerm {α : Type} (D : OracleComp (dSpec Msg Dg (SpState Dg
     realGame P iv D = (simulateQ (permExt lazyRandomPermutation) (simulateQ (toPerm P iv) D)).run' [] := by
   rw [realGame, ← QueryImpl.simulateQ_compose]
   congr 2
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with n | m | q
   · simp [toPerm, permExt, realImpl]
   · simp [toPerm, realImpl, spongeWith, simulateQ_absorbStates, permExt]
@@ -2870,7 +2870,7 @@ theorem funGame_eq_toPerm {α : Type} (D : OracleComp (dSpec Msg Dg (SpState Dg 
       (simulateQ (permExt lazyFun) (simulateQ (toPerm P iv) D)).run' [] := by
   rw [← QueryImpl.simulateQ_compose]
   congr 2
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with n | m | q
   · simp [toPerm, permExt, funImpl]
   · simp [toPerm, funImpl, spongeWith, simulateQ_absorbStates, permExt]
@@ -3472,7 +3472,7 @@ theorem comb_mono (sel : (t : (dSpec Msg Dg (SpState Dg E C)).Domain) →
         (dSpec Msg Dg (SpState Dg E C)).Range t)
     (t : (dSpec Msg Dg (SpState Dg E C)).Domain) (s : CState Dg E C Msg × ACache Msg Dg E C)
     (hs : s.1.diff = true) {z}
-    (hz : z ∈ support ((foldRO (fun t ↦ sel t <$> combStep P iv t) t).run s)) :
+    (hz : z ∈ support ((foldRO ⟨fun t ↦ sel t <$> combStep P iv t⟩ t).run s)) :
     z.2.1.diff = true := by
   obtain ⟨w, hw, hz2⟩ := mem_support_fold_comb P iv t s sel hz
   rw [hz2]

@@ -82,7 +82,7 @@ abbrev ASpec (N : ℕ) := SWorld + SignSpec N
 /-- The queries of the adversary of the model as queries of the unified world: a Keccak-256
 query reads the first component, a SHAKE256 query the second component of the unified answer;
 samples and signing requests as they are. -/
-def splitAdv : QueryImpl (ASpec N) (OracleComp (UWorld + SignSpec N))
+def splitAdv : QueryImpl (ASpec N) (OracleComp (UWorld + SignSpec N)) := ⟨fun
   | .inl (.inl n) => liftM ((UWorld + SignSpec N).query (.inl (.inl n)))
   | .inl (.inr (.inl x)) =>
     Prod.fst <$> (liftM ((UWorld + SignSpec N).query (.inl (.inr (.inl x)))) :
@@ -90,7 +90,7 @@ def splitAdv : QueryImpl (ASpec N) (OracleComp (UWorld + SignSpec N))
   | .inl (.inr (.inr x)) =>
     Prod.snd <$> (liftM ((UWorld + SignSpec N).query (.inl (.inr (.inr x)))) :
       OracleComp (UWorld + SignSpec N) Rng)
-  | .inr request => liftM ((UWorld + SignSpec N).query (.inr request))
+  | .inr request => liftM ((UWorld + SignSpec N).query (.inr request))⟩
 
 /-- The adversary of the model as an adversary of the unified world. -/
 def uMain (main : (Fin N → PublicKey) → OracleComp (ASpec N) (Fin N × SignedMessage)) : Main N :=
@@ -152,7 +152,7 @@ noncomputable def modelOracles (sk : Fin N → Seeded.SecretKey) :
 answered by the handlers of `play`. -/
 def gameOracles (qH : ℕ) (pk : Fin N → PublicKey) :
     QueryImpl (ASpec N) (StateT (GameState N) (OracleComp (GameSpec N))) :=
-  fun t => simulateQ (worldHandler (N := N) qH + signHandler pk) (splitAdv t)
+  ⟨fun t => simulateQ (worldHandler (N := N) qH + signHandler pk) (splitAdv t)⟩
 
 theorem simulateQ_gameOracles {α : Type} (qH : ℕ) (pk : Fin N → PublicKey)
     (oa : OracleComp (ASpec N) α) :

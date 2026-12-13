@@ -157,7 +157,8 @@ theorem simulateQ_hashW_keccakOnly {β : Type} (X : OracleComp HashSpec β) :
   | pure a => simp
   | query_bind t k ih =>
     rw [simulateQ_bind, simulateQ_bind, liftM_bind]
-    simp only [simulateQ_spec_query, keccakOnly, ih]
+    have hquery : keccakOnly t = liftM (TwoHash.query (.inl t)) := rfl
+    simp only [simulateQ_spec_query, hquery, ih]
     rfl
 
 theorem gameCore_eq

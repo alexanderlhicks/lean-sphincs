@@ -130,9 +130,9 @@ theorem only_rootComp (parameter : PublicParameter) (secrets : Secrets) :
 
 /-! ### Fixed answers -/
 
-theorem fixedRom_liftHash (g : QueryImpl HashSpec Id) {α : Type} (oa : OracleComp HashSpec α) :
+theorem fixedRom_liftHash (g : HashInput → HashOutput) {α : Type} (oa : OracleComp HashSpec α) :
     simulateQ (fixedRom g) (liftM oa : OracleComp OracleWorld α) =
-      pure (evalWithAnswerFn g oa) := by
+      pure (evalWithAnswerFn ⟨g⟩ oa) := by
   induction oa using OracleComp.inductionOn with
   | pure value => simp
   | query_bind input next ih =>
@@ -140,10 +140,11 @@ theorem fixedRom_liftHash (g : QueryImpl HashSpec Id) {α : Type} (oa : OracleCo
       change simulateQ (fixedRom g) (liftM (OracleWorld.query (.inr input)) >>= fun answer =>
         (liftM (next answer) : OracleComp OracleWorld α)) = _
       rw [simulateQ_bind, simulateQ_spec_query]
-      simp only [fixedRom, pure_bind, ih]
+      have hquery : fixedRom g (.inr input) = pure (g input) := rfl
+      simp only [hquery, pure_bind, ih]
       rw [evalWithAnswerFn_bind,
-        show evalWithAnswerFn g (liftM (HashSpec.query input)) = g input
-          from simulateQ_spec_query g input]
+        show evalWithAnswerFn ⟨g⟩ (liftM (HashSpec.query input)) = g input
+          from simulateQ_spec_query (⟨g⟩ : QueryImpl HashSpec Id) input]
 
 theorem fixedRom_liftProb (g : HashInput → HashOutput) {α : Type} (p : ProbComp α) :
     simulateQ (fixedRom g) (liftM p : OracleComp OracleWorld α) = p := by
@@ -154,7 +155,8 @@ theorem fixedRom_liftProb (g : HashInput → HashOutput) {α : Type} (p : ProbCo
       change simulateQ (fixedRom g) (liftM (OracleWorld.query (.inl input)) >>= fun answer =>
         (liftM (next answer) : OracleComp OracleWorld α)) = _
       rw [simulateQ_bind, simulateQ_spec_query]
-      simp only [fixedRom, ih]
+      have hquery : fixedRom g (.inl input) = liftM (unifSpec.query input) := rfl
+      simp only [hquery, ih]
 
 /-- One fresh table of secrets and a fixed one, both rooted, and whether the roots agree. -/
 noncomputable def collComp (parameter : PublicParameter)
@@ -164,11 +166,11 @@ noncomputable def collComp (parameter : PublicParameter)
   let b ← (liftM (rootComp parameter secrets) : OracleComp OracleWorld Digest)
   pure (decide (a = b))
 
-theorem fixedRom_collComp (g : QueryImpl HashSpec Id) (parameter : PublicParameter)
+theorem fixedRom_collComp (g : HashInput → HashOutput) (parameter : PublicParameter)
     (secrets : Secrets) :
     simulateQ (fixedRom g) (collComp parameter secrets) =
-      (fun v => decide (rootVal g parameter (secretsOfOutputs v) =
-        rootVal g parameter secrets)) <$> ($ᵗ Outputs : ProbComp Outputs) := by
+      (fun v => decide (rootVal ⟨g⟩ parameter (secretsOfOutputs v) =
+        rootVal ⟨g⟩ parameter secrets)) <$> ($ᵗ Outputs : ProbComp Outputs) := by
   simp only [collComp, simulateQ_bind, simulateQ_pure, fixedRom_liftHash, fixedRom_liftProb,
     pure_bind, eval_rootComp]
   rw [bind_pure_comp]
@@ -178,8 +180,8 @@ theorem onlyW_collComp (parameter : PublicParameter)
   OnlyW.bind (OnlyW.liftProb _) fun _ => OnlyW.bind (OnlyW.liftHash (only_rootComp _ _))
     fun _ => OnlyW.bind (OnlyW.liftHash (only_rootComp _ _)) fun _ => OnlyW.pure' _
 
-theorem fixedRom_collComp_congr {g g' : QueryImpl HashSpec Id} {parameter : PublicParameter}
-    (h : TweakAgree g g' parameter) (secrets : Secrets) :
+theorem fixedRom_collComp_congr {g g' : HashInput → HashOutput} {parameter : PublicParameter}
+    (h : TweakAgree ⟨g⟩ ⟨g'⟩ parameter) (secrets : Secrets) :
     simulateQ (fixedRom g) (collComp parameter secrets) =
       simulateQ (fixedRom g') (collComp parameter secrets) := by
   rw [fixedRom_collComp, fixedRom_collComp]
@@ -195,7 +197,7 @@ noncomputable local instance transferLabelsSampleable : SampleableType Canonical
 theorem honest_root (material : Material) (answers : CanonicalGraphLabels) (table : Eager.Table)
     (seed : MasterSeed) :
     (publicData (labelsOf material answers)).root =
-      rootVal (graphFn material answers table) (SeedModel.parameter material)
+      rootVal ⟨graphFn material answers table⟩ (SeedModel.parameter material)
         (materialSecrets material) := by
   let : ShakeTable := materialTable material
   have hagree := materialTable_agreement material seed
@@ -261,11 +263,11 @@ theorem transfer (material : Material) :
 
 /-! ### The bound -/
 
-theorem probEvent_collComp (g : QueryImpl HashSpec Id) (parameter : PublicParameter)
+theorem probEvent_collComp (g : HashInput → HashOutput) (parameter : PublicParameter)
     (secrets : Secrets) :
     Pr{let x ← simulateQ (fixedRom g) (collComp parameter secrets)}[x = true] =
-      Pr{let v ← ($ᵗ Outputs : ProbComp Outputs)}[rootVal g parameter (secretsOfOutputs v) =
-        rootVal g parameter secrets] := by
+      Pr{let v ← ($ᵗ Outputs : ProbComp Outputs)}[rootVal ⟨g⟩ parameter (secretsOfOutputs v) =
+        rootVal ⟨g⟩ parameter secrets] := by
   rw [fixedRom_collComp, prEvent_map]
   exact prEvent_congr _ _ _ fun v => by simp
 
@@ -314,7 +316,7 @@ theorem probEvent_root_material (material : Material) :
         let table ← ($ᵗ Eager.Table : ProbComp Eager.Table)
         let v ← ($ᵗ Outputs : ProbComp Outputs)
         pure (answers, table, v) : ProbComp (CanonicalGraphLabels × Eager.Table × Outputs))}[
-        rootVal (graphFn material x.1 x.2.1) (SeedModel.parameter material)
+        rootVal ⟨graphFn material x.1 x.2.1⟩ (SeedModel.parameter material)
           (secretsOfOutputs x.2.2) = (publicData (labelsOf material x.1)).root] =
       Pr{let x ← (do
         let table ← ($ᵗ Eager.Table : ProbComp Eager.Table)
@@ -328,9 +330,9 @@ theorem probEvent_root_material (material : Material) :
   rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   calc _ = ∑' answers, Pr{let x ← ($ᵗ CanonicalGraphLabels : ProbComp _)}[x = answers] *
         ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
-          Pr{let v ← ($ᵗ Outputs : ProbComp Outputs)}[rootVal (graphFn material answers table)
+          Pr{let v ← ($ᵗ Outputs : ProbComp Outputs)}[rootVal ⟨graphFn material answers table⟩
               (SeedModel.parameter material) (secretsOfOutputs v) =
-            rootVal (graphFn material answers table) (SeedModel.parameter material)
+            rootVal ⟨graphFn material answers table⟩ (SeedModel.parameter material)
               (materialSecrets material)] := by
         refine tsum_congr fun answers => ?_
         congr 1
@@ -361,7 +363,7 @@ theorem probEvent_root_le :
         let answers ← $ᵗ CanonicalGraphLabels
         let table ← ($ᵗ Eager.Table : ProbComp Eager.Table)
         let v ← ($ᵗ Outputs : ProbComp Outputs)
-        pure (material, answers, table, v))}[rootVal (graphFn x.1 x.2.1 x.2.2.1)
+        pure (material, answers, table, v))}[rootVal ⟨graphFn x.1 x.2.1 x.2.2.1⟩
           (SeedModel.parameter x.1) (secretsOfOutputs x.2.2.2) =
           (publicData (labelsOf x.1 x.2.1)).root] ≤
       ((maxLayerHeight + chainLength + 1 : ℕ) : ℝ≥0∞) * eps := by
@@ -374,7 +376,7 @@ theorem probEvent_root_le :
           let v ← ($ᵗ Outputs : ProbComp Outputs)
           pure (material, answers, table, v) :
             ProbComp (Material × CanonicalGraphLabels × Eager.Table × Outputs))}[
-          rootVal (graphFn x.1 x.2.1 x.2.2.1) (SeedModel.parameter x.1)
+          rootVal ⟨graphFn x.1 x.2.1 x.2.2.1⟩ (SeedModel.parameter x.1)
             (secretsOfOutputs x.2.2.2) = (publicData (labelsOf x.1 x.2.1)).root] =
         Pr{let x ← (do
             let table ← ($ᵗ Eager.Table : ProbComp Eager.Table)

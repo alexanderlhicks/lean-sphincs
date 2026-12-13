@@ -77,7 +77,7 @@ theorem advProg_sign (message : Message) (next : Option Signature → OracleComp
   unfold advProg
   rw [simulateQ_bind, WriterT.run_bind, simulateQ_spec_query]
   change ((QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-      (fun message => GraphView.signCostSource parameter data message) message).run >>= _) >>= _ = _
+      ⟨fun message => GraphView.signCostSource parameter data message⟩ message).run >>= _) >>= _ = _
   rw [QueryImpl.run_withLogging_apply]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun r => ?_

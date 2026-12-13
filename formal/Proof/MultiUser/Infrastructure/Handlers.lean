@@ -26,9 +26,9 @@ variable {ι ι' : Type} {spec : OracleSpec ι} {spec' : OracleSpec ι'} {σ τ 
 oracles: a handler on both states. -/
 def stack (h : QueryImpl spec (StateT τ (OracleComp spec')))
     (impl' : QueryImpl spec' (StateT σ ProbComp)) : QueryImpl spec (StateT (τ × σ) ProbComp) :=
-  fun t => StateT.mk fun z =>
+  ⟨fun t => StateT.mk fun z =>
     (fun r : (spec.Range t × τ) × σ => (r.1.1, (r.1.2, r.2))) <$>
-      (simulateQ impl' ((h t).run z.1)).run z.2
+      (simulateQ impl' ((h t).run z.1)).run z.2⟩
 
 /-- Running the outer handler and then the inner one is running the stacked handler. -/
 theorem simulateQ_stack (h : QueryImpl spec (StateT τ (OracleComp spec')))

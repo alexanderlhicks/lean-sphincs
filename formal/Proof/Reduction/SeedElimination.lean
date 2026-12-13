@@ -362,6 +362,7 @@ theorem sampleFn_randomizer (material : Material) (prf : HashOutput)
     sampleFn material answers (plant prf (SeedModel.parameter material) table rnd)
       (randomizerHashInput prf (SeedModel.parameter material) message) = rnd message := by
   unfold sampleFn extend
+  dsimp only
   rw [preparedCache_randomizer, Option.getD_none, dite_eq_left (randomizerHashInput_short _ _ _)]
   exact plant_randIn prf _ table rnd message
 

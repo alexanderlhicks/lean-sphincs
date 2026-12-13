@@ -173,18 +173,18 @@ theorem isWeightBound_xofOverPermutation_bind_inv {β : Type} (msg : XofInput)
 /-! ## Expanding the hash oracle -/
 
 /-- Each hash call expanded into its permutation calls; coins, `π` and `π⁻¹` are unchanged. -/
-def expand : QueryImpl KSpecH (OracleComp RandomPermutationOracles)
+def expand : QueryImpl KSpecH (OracleComp RandomPermutationOracles) := ⟨fun
   | .inl n => liftM (RandomPermutationOracles.query (.inl n))
   | .inr (.inl m) => xofOverPermutation m
-  | .inr (.inr q) => liftM (RandomPermutationOracles.query (.inr q))
+  | .inr (.inr q) => liftM (RandomPermutationOracles.query (.inr q))⟩
 
 /-- The statement's oracles among those with the hash oracle. -/
-def embed : QueryImpl RandomPermutationOracles (OracleComp KSpecH)
+def embed : QueryImpl RandomPermutationOracles (OracleComp KSpecH) := ⟨fun
   | .inl n => liftM (KSpecH.query (.inl n))
-  | .inr q => liftM (KSpecH.query (.inr (.inr q)))
+  | .inr q => liftM (KSpecH.query (.inr (.inr q)))⟩
 
 theorem kImpl_compose_expand : lazyRandomPermutationOracles ∘ₛ expand = kImplH := by
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with n | m | q
   · simp only [QueryImpl.apply_compose, expand, simulateQ_spec_query]
     rfl
@@ -255,18 +255,18 @@ variable {R₁ R₂ K Seed PK SK Req Resp F : Type} (e₁ : DigestBytes ≃ R₁
   (rd : K → List UInt8 → R₂)
 
 def embedS : QueryImpl (RandomPermutationOracles + (Req →ₒ Resp))
-    (OracleComp (KSpecH + (Req →ₒ Resp)))
-  | .inl t => simulateQ (fun u ↦ liftM ((KSpecH + (Req →ₒ Resp)).query (.inl u)) :
+    (OracleComp (KSpecH + (Req →ₒ Resp))) := ⟨fun
+  | .inl t => simulateQ (⟨fun u ↦ liftM ((KSpecH + (Req →ₒ Resp)).query (.inl u))⟩ :
       QueryImpl KSpecH (OracleComp (KSpecH + (Req →ₒ Resp)))) (embed t)
-  | .inr r => liftM ((KSpecH + (Req →ₒ Resp)).query (.inr r))
+  | .inr r => liftM ((KSpecH + (Req →ₒ Resp)).query (.inr r))⟩
 
 def expandS : QueryImpl (KSpecH + (Req →ₒ Resp))
-    (OracleComp (RandomPermutationOracles + (Req →ₒ Resp)))
-  | .inl t => simulateQ (fun u ↦
-      liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl u)) :
+    (OracleComp (RandomPermutationOracles + (Req →ₒ Resp))) := ⟨fun
+  | .inl t => simulateQ (⟨fun u ↦
+      liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl u))⟩ :
       QueryImpl RandomPermutationOracles
         (OracleComp (RandomPermutationOracles + (Req →ₒ Resp)))) (expand t)
-  | .inr r => liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inr r))
+  | .inr r => liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inr r))⟩
 
 theorem simulateQ_expandS_embedS {α : Type}
     (A : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α) :
@@ -274,7 +274,7 @@ theorem simulateQ_expandS_embedS {α : Type}
   rw [← QueryImpl.simulateQ_compose]
   conv_rhs => rw [← simulateQ_id' A]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with (n | q) | r
   · simp [embedS, expandS, embed, expand]
   · simp [embedS, expandS, embed, expand]
@@ -285,7 +285,7 @@ theorem simulateQ_expand_hashKH {β : Type} (X : OracleComp (TwoHashSpec R₁ R�
       simulateQ (twoHashOverPermutation e₁ len rd) X := by
   rw [← QueryImpl.simulateQ_compose]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with m | ⟨m, k⟩
   · simp only [QueryImpl.apply_compose, hashKH, twoHashOverPermutation, expand, simulateQ_map,
       simulateQ_spec_query, xofOverPermutation, keccak256OverPermutation,
@@ -315,12 +315,12 @@ theorem rpmGame_eq_expand (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Re
       have h5 : (QueryImpl.ofLift RandomPermutationOracles
           (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) +
             loggedSigningOracleWithHash e₁ len rd S sk) ∘ₛ
-              (fun u ↦ liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl u)) :
+              (⟨fun u ↦ liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl u))⟩ :
                 QueryImpl RandomPermutationOracles
                   (OracleComp (RandomPermutationOracles + (Req →ₒ Resp)))) =
           QueryImpl.ofLift RandomPermutationOracles
             (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) := by
-        funext u
+        refine QueryImpl.ext fun u => ?_
         simp only [QueryImpl.apply_compose, simulateQ_spec_query]
         rfl
       rw [h2, simulateQ_map, simulateQ_spec_query, expandS, ← QueryImpl.simulateQ_compose, h5,

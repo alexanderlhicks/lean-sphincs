@@ -212,11 +212,11 @@ variable [DecidableEq Dg] [DecidableEq E] [DecidableEq C] [DecidableEq Msg]
 
 /-- The real world: `H` is the sponge over the lazy random permutation behind `π` and `π⁻¹`. -/
 noncomputable def realImpl (P : Padding Msg (Dg × E)) (iv : SpState Dg E C) :
-    QueryImpl (dSpec Msg Dg (SpState Dg E C)) (StateT (PermutationEdges (SpState Dg E C)) ProbComp)
+    QueryImpl (dSpec Msg Dg (SpState Dg E C)) (StateT (PermutationEdges (SpState Dg E C)) ProbComp) := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.inl m) => (spongeWith P iv (fun x ↦ lazyRandomPermutation (.forward x)) m :
       StateT (PermutationEdges (SpState Dg E C)) ProbComp (List Dg))
-  | .inr (.inr q) => lazyRandomPermutation q
+  | .inr (.inr q) => lazyRandomPermutation q⟩
 
 noncomputable def realGame (P : Padding Msg (Dg × E)) (iv : SpState Dg E C) {α : Type}
     (D : OracleComp (dSpec Msg Dg (SpState Dg E C)) α) : ProbComp α :=

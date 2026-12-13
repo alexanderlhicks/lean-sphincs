@@ -28,7 +28,7 @@ open leanSphincs.MultiUser.Cover leanSphincs.MultiUser.RandomOracleModel
 theorem simulateQ_comp {κ κ' α : Type} {spec : OracleSpec κ} {spec' : OracleSpec κ'}
     {m : Type → Type} [Monad m] [LawfulMonad m] (impl' : QueryImpl spec' m)
     (w : QueryImpl spec (OracleComp spec')) (oa : OracleComp spec α) :
-    simulateQ impl' (simulateQ w oa) = simulateQ (fun t => simulateQ impl' (w t)) oa := by
+    simulateQ impl' (simulateQ w oa) = simulateQ ⟨fun t => simulateQ impl' (w t)⟩ oa := by
   induction oa using OracleComp.inductionOn with
   | pure x => simp
   | query_bind t oa ih =>
@@ -246,9 +246,9 @@ noncomputable def wrapHash (L : ι → R) (x : D) : OracleComp (World D R) R :=
   if h : ∃ b, S.input L b = x then pure (L h.choose) else liftM ((World D R).query (.inr x))
 
 /-- The oracles when the inputs of the nodes are answered by their labels. -/
-noncomputable def wrap (L : ι → R) : QueryImpl (World D R) (OracleComp (World D R))
+noncomputable def wrap (L : ι → R) : QueryImpl (World D R) (OracleComp (World D R)) := ⟨fun
   | .inl n => liftM ((World D R).query (.inl n))
-  | .inr x => S.wrapHash L x
+  | .inr x => S.wrapHash L x⟩
 
 variable [SampleableType R]
 
@@ -260,7 +260,7 @@ theorem simulateQ_eager_wrap (g : S.cells → R) (L : ι → R) (oa : OracleComp
     simulateQ (Eager.eagerImpl (· ∈ S.cells) g) (simulateQ (S.wrap L) oa) =
       simulateQ (Eager.eagerImpl (· ∈ S.cells) (S.program g L)) oa := by
   rw [simulateQ_comp]
-  refine congrArg (fun impl => simulateQ impl oa) (funext fun t => ?_)
+  refine congrArg (fun impl => simulateQ impl oa) (QueryImpl.ext fun t => ?_)
   rcases t with n | x
   · exact simulateQ_spec_query _ _
   · change simulateQ _ (S.wrapHash L x) = Eager.hashEager (· ∈ S.cells) (S.program g L) x

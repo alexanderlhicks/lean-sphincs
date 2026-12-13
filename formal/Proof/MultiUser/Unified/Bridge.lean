@@ -42,10 +42,10 @@ abbrev SWorld := Transfer.World HashOutput ShakeOutput
 /-- The queries of the two-oracle world answered with the unified oracle: samples as they are, a
 Keccak-256 query by the first component of the answer at `.inl x`, a SHAKE256 query by the second
 component of the answer at `.inr x`. -/
-def splitImpl : QueryImpl SWorld (OracleComp UWorld)
+def splitImpl : QueryImpl SWorld (OracleComp UWorld) := ⟨fun
   | .inl n => liftM (UWorld.query (.inl n))
   | .inr (.inl x) => Prod.fst <$> (liftM (UWorld.query (.inr (.inl x))) : OracleComp UWorld Rng)
-  | .inr (.inr x) => Prod.snd <$> (liftM (UWorld.query (.inr (.inr x))) : OracleComp UWorld Rng)
+  | .inr (.inr x) => Prod.snd <$> (liftM (UWorld.query (.inr (.inr x))) : OracleComp UWorld Rng)⟩
 
 /-- The cache of the two oracles is the projection of the cache of the unified oracle. -/
 def CacheRel (c₁ : (RoSpec HashOutput ShakeOutput).QueryCache) (c : Eager.Cache D Rng) : Prop :=
@@ -165,7 +165,7 @@ theorem romImpl_evalDistEq_unified (oa : OracleComp SWorld α) :
 theorem simulateQ_splitImpl_hashW (X : OracleComp SchemeHashSpec α) :
     simulateQ splitImpl (simulateQ (hashW shakePrefix) X) = simulateQ uHash X := by
   rw [simulateQ_comp]
-  refine congrArg (fun h => simulateQ h X) (funext fun t => ?_)
+  refine congrArg (fun h => simulateQ h X) (QueryImpl.ext fun t => ?_)
   rcases t with x | ⟨x, read⟩
   · exact simulateQ_spec_query _ _
   · change simulateQ splitImpl (shakePrefix read <$> liftM _) = _

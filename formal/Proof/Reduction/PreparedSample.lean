@@ -74,7 +74,7 @@ theorem evalDist_simulateQ_congr {ι : Type} {spec : OracleSpec ι} {m₁ m₂ :
 omit [ShakeTable] in
 theorem evalDist_fixedRom_eq_fixedHashWorld (f : HashInput → HashOutput) {α : Type}
     (oa : OracleComp OracleWorld α) :
-    simulateQ (fixedRom f) oa =ᵈ simulateQ (Prefix.fixedHashWorld f) oa := by
+    simulateQ (fixedRom f) oa =ᵈ simulateQ (Prefix.fixedHashWorld ⟨f⟩) oa := by
   refine evalDist_simulateQ_congr _ _ (fun input => ?_) oa
   cases input with
   | inl draw =>
@@ -120,7 +120,7 @@ theorem preparedCache_label (material : Material)
 
 noncomputable def sampleFn (material : Material) (answers : CanonicalGraphLabels)
     (table : Eager.Table) : QueryImpl HashSpec Id :=
-  fun input => extend (preparedCache material answers) table input
+  ⟨fun input => extend (preparedCache material answers) table input⟩
 
 theorem sample_consistent (material : Material) (seed : MasterSeed) (answers : CanonicalGraphLabels)
     (table : Eager.Table) (htable : TableAgreement seed material) :
@@ -160,7 +160,7 @@ theorem fixedHashWorld_countHashQueries (f : QueryImpl HashSpec Id) {α : Type}
       (simulateQ (Prefix.fixedWorldCost f) oa).run := by
   rw [countHashQueries, QueryCap.simulate_withCost]
   congr 2
-  funext input
+  refine QueryImpl.ext fun input => ?_
   cases input <;> simp only [Prefix.fixedWorldCost, QueryImpl.withAddCost_apply] <;> rfl
 
 end leanSphincs.Security.Assembly

@@ -132,7 +132,7 @@ theorem coordinates_correct (f : QueryImpl HashSpec Id) (parameter : PublicParam
 abbrev HashViewSpec := HashSpec + (Coordinate →ₒ Digest)
 
 def fixedView (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table) : QueryImpl HashViewSpec Id :=
-  f + (show QueryImpl (Coordinate →ₒ Digest) Id from table)
+  f + (show QueryImpl (Coordinate →ₒ Digest) Id from ⟨table⟩)
 
 /-- The coordinates the opening of one tree reveals, in order: the secret of the leaf, its value, the value of
 its sibling. -/

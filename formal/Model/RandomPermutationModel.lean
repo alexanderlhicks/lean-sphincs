@@ -73,7 +73,7 @@ noncomputable def uniformAvoiding (excludedPoints : List S) : ProbComp S :=
 is drawn uniformly outside the current range, a fresh `π⁻¹ y` uniformly outside the current domain,
 and the edge is recorded. -/
 noncomputable def lazyRandomPermutation :
-    QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp)
+    QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp) := ⟨fun
   | .forward x => StateT.mk fun E =>
       match forwardLookup E x with
       | some y => pure (y, E)
@@ -81,7 +81,7 @@ noncomputable def lazyRandomPermutation :
   | .inverse y => StateT.mk fun E =>
       match inverseLookup E y with
       | some x => pure (x, E)
-      | none => (fun x ↦ (x, (x, y) :: E)) <$> uniformAvoiding (E.map Prod.fst)
+      | none => (fun x ↦ (x, (x, y) :: E)) <$> uniformAvoiding (E.map Prod.fst)⟩
 
 /-! ## A query cost bounded on every path of a computation -/
 
@@ -107,9 +107,9 @@ def queryPermutation (x : KeccakState) : OracleComp RandomPermutationOracles Kec
 
 /-- The oracles of the model answered: the coins as they are, `π` and `π⁻¹` lazily sampled. -/
 noncomputable def lazyRandomPermutationOracles :
-    QueryImpl RandomPermutationOracles (StateT (PermutationEdges KeccakState) ProbComp)
+    QueryImpl RandomPermutationOracles (StateT (PermutationEdges KeccakState) ProbComp) := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
-  | .inr q => lazyRandomPermutation q
+  | .inr q => lazyRandomPermutation q⟩
 
 /-- A computation run in the model: its queries answered by the lazily sampled random permutation,
 starting with no edge. -/
@@ -124,10 +124,10 @@ with it; `Statements/RandomPermutationModel.lean` proves that this gives the sam
 distribution as `runWithRandomPermutation`. -/
 
 /-- The model's oracles answered by a fixed permutation: coins as they are, `π` and `π⁻¹` its values. -/
-def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp
+def permutationImpl (σ : Equiv.Perm KeccakState) : QueryImpl RandomPermutationOracles ProbComp := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.forward x) => pure (σ x)
-  | .inr (.inverse y) => pure (σ.symm y)
+  | .inr (.inverse y) => pure (σ.symm y)⟩
 
 /-- A uniformly random permutation of the Keccak state. -/
 noncomputable def uniformPermutation : ProbComp (Equiv.Perm KeccakState) :=

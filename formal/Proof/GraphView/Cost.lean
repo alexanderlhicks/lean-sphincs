@@ -22,7 +22,7 @@ set_option backward.isDefEq.respectTransparency false
 
 noncomputable def fixedSource (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table) :
     QueryImpl HiddenGraph.SourceSpec PMF :=
-  (fun input => Cslib.Probability.PMF.uniformOfFintype (unifSpec.Range input) : QueryImpl unifSpec PMF) +
+  (⟨fun input => Cslib.Probability.PMF.uniformOfFintype (unifSpec.Range input)⟩ : QueryImpl unifSpec PMF) +
     (fixedView f table).liftTarget PMF
 
 end leanSphincs.Security.GraphView

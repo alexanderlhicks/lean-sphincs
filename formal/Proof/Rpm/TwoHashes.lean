@@ -111,7 +111,7 @@ example : TwoHash = SchemeHashSpec := rfl
 
 /-- A computation over Keccak-256 alone, as one over the two hashes. -/
 def keccakOnly : QueryImpl HashSpec (OracleComp TwoHash) :=
-  fun x ↦ liftM (TwoHash.query (.inl x))
+  ⟨fun x ↦ liftM (TwoHash.query (.inl x))⟩
 
 /-- leanSPHINCS with the two hashes: the uniform seed, key generation, the deterministic signer, the
 verifier, and the winning condition: at most `signatureLimit` requests, and a forgery that the signer

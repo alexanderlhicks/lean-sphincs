@@ -77,10 +77,10 @@ def permCallsH : KSpecH.Domain → ℕ
   | .inr (.inr _) => 1
 
 /-- The answers: the hash is the sponge over the lazily sampled permutation behind `π` and `π⁻¹`. -/
-noncomputable def kImplH : QueryImpl KSpecH (StateT (PermutationEdges KeccakState) ProbComp)
+noncomputable def kImplH : QueryImpl KSpecH (StateT (PermutationEdges KeccakState) ProbComp) := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.inl m) => xofHashLanes (fun x ↦ lazyRandomPermutation (.forward x)) m
-  | .inr (.inr q) => lazyRandomPermutation q
+  | .inr (.inr q) => lazyRandomPermutation q⟩
 
 noncomputable def runKH {α : Type} (G : OracleComp KSpecH α) : ProbComp α :=
   (simulateQ kImplH G).run' []
@@ -91,17 +91,17 @@ variable {R₁ R₂ K Seed PK SK Req Resp F : Type} (e₁ : DigestBytes ≃ R₁
   (rd : K → List UInt8 → R₂)
 
 /-- The two hashes as the hash oracle: the block's digest, or the first `len k` bytes of blocks. -/
-def hashKH : QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KSpecH)
+def hashKH : QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KSpecH) := ⟨fun
   | .inl m => (fun block : RateBytes ↦ e₁ block.digest) <$>
       (liftM (KSpecH.query (.inr (.inl (.inl m)))) : OracleComp KSpecH RateBytes)
   | .inr (m, k) => (fun blocks : Fin ((len k - 1) / 136 + 1) → RateBytes ↦
         rd k (readBlocks (len k) (List.ofFn blocks)).toList) <$>
       (liftM (KSpecH.query (.inr (.inl (.inr (m, (len k - 1) / 136))))) :
-        OracleComp KSpecH (Fin ((len k - 1) / 136 + 1) → RateBytes))
+        OracleComp KSpecH (Fin ((len k - 1) / 136 + 1) → RateBytes))⟩
 
 def signingOracleKH (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (sk : SK) :
     QueryImpl (Req →ₒ Resp) (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp KSpecH)) :=
-  QueryImpl.withLogging fun r ↦ simulateQ (hashKH e₁ len rd) (S.sign sk r)
+  QueryImpl.withLogging ⟨fun r ↦ simulateQ (hashKH e₁ len rd) (S.sign sk r)⟩
 
 /-- The RPM game with the hash oracle: an adversary that also queries the hash. -/
 noncomputable def rpmGameH (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)

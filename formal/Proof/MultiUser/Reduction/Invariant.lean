@@ -40,7 +40,7 @@ abbrev SimState : Type := State D Rng × HState (Coord N) (Val (N := N)) D Rng
 
 /-- The queries of the game with the keys of a table, answered by the simulator with the table. -/
 noncomputable def gameSim (T : Table N) : QueryImpl (GameSpec N) (StateT (SimState N) ProbComp) :=
-  fun t => simulateQ (tableSim (builder N).graph T) (keysImpl t)
+  ⟨fun t => simulateQ (tableSim (builder N).graph T) (keysImpl t)⟩
 
 variable {T : Table N}
 
@@ -191,7 +191,7 @@ theorem EInv.trace (hT : Good T) {g : GameState N} {z : SimState N} (h : EInv T 
       ∀ H : HashFun, (∀ x' y', r.2.1.log x' = some y' → H x' = y') →
         r.1 = evalH H x ∧ ∀ input ∈ logH H x, (r.2.1.log input).isSome = true := by
   rw [simulateQ_liftWorld] at hr
-  obtain ⟨hI, hmono, hok⟩ := run_uHash_trace x (fun t => gameSim T (.inl t))
+  obtain ⟨hI, hmono, hok⟩ := run_uHash_trace x ⟨fun t => gameSim T (.inl t)⟩
     (fun z' : SimState N => EInv T (g, z')) (fun z' => z'.1.log) (fun _ => True)
     (fun input s hs r hr => by
       have hr' : r ∈ support ((hashSim (builder N).graph T input).run s) := by

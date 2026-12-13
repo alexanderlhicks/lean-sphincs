@@ -187,7 +187,7 @@ theorem countedOracles_eq_usersScheme (scheme : SignatureScheme Seed PK SK M Sig
     (secretKeys : Fin n → SK) :
     countedOracles scheme secretKeys =
       SingleUser.countedOracles (usersScheme scheme n) secretKeys := by
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with t | ⟨u, m⟩ <;> rfl
 
 /-- An event of a pure computation that implies an event of another has at most its probability. -/

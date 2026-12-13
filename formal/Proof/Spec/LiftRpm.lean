@@ -71,7 +71,7 @@ section
 variable [Params]
 
 /-- The proofs' Keccak-256 over a fixed permutation. -/
-def keccakOf (σ : Equiv.Perm KeccakState) : QueryImpl HashSpec Id := fun m ↦ twoHashFn σ (.inl m)
+def keccakOf (σ : Equiv.Perm KeccakState) : QueryImpl HashSpec Id := ⟨fun m ↦ twoHashFn σ (.inl m)⟩
 
 /-- The proofs' table of SHAKE256 answers over a fixed permutation. -/
 noncomputable def shakeOf (σ : Equiv.Perm KeccakState) : HashInput → ShakeOutput := tableFn σ
@@ -79,7 +79,7 @@ noncomputable def shakeOf (σ : Equiv.Perm KeccakState) : HashInput → ShakeOut
 /-- The two hashes over the permutation as a function are the two fixed hash functions. -/
 theorem fnImpl_compose_twoHashFwd (σ : Equiv.Perm KeccakState) :
     (fnImpl σ ∘ₛ twoHashFwd : QueryImpl TwoHash Id) = fixedHashes (keccakOf σ) (shakeOf σ) := by
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with m | ⟨m, read⟩
   · rfl
   · exact twoHashFn_shake σ m read

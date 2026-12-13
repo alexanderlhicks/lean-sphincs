@@ -55,7 +55,7 @@ theorem costRun_bind_support {α β : Type} (oa : OracleComp CostSpec α)
 theorem costRun_liftHash_support {α : Type} (oa : OracleComp HashSpec α)
     (result : α × List (Entry HashInput))
     (hresult : result ∈ support (costRun f table (liftM oa : OracleComp CostSpec α))) :
-    result = (evalWithAnswerFn f oa, (queriedInputs f oa).map Sum.inl) := by
+    result = (evalWithAnswerFn ⟨f⟩ oa, (queriedInputs ⟨f⟩ oa).map Sum.inl) := by
   induction oa using OracleComp.inductionOn generalizing result with
   | pure value =>
       rw [liftM_pure, costRun_pure, support_pure, Set.mem_singleton_iff] at hresult
@@ -184,7 +184,7 @@ theorem win_touches (adversary : Adversary) (gs : STab) (q : Nat) (material : Ma
     (hresult : result ∈ support (seedRun adversary gs q material answers table rnd))
     (hwin : Win result) :
     ∃ seed, Hits (SeedSet (SeedModel.parameter material) seed) result.2 ∧
-      Good (graphFn material answers table) gs
+      Good ⟨graphFn material answers table⟩ gs
         ⟨(publicData (labelsOf material answers)).root, SeedModel.parameter material⟩
         seed := by
   let : ShakeTable := tableOf gs
@@ -239,10 +239,10 @@ variable (material : Material) (answers : CanonicalGraphLabels) (parameter : Pub
   (seed : MasterSeed) (table : Eager.Table)
 
 theorem good_swap (root : Digest) (gs : STab) (v : Outputs) (keys : ShakeOutput) :
-    Good (graphFn material answers table)
+    Good ⟨graphFn material answers table⟩
         (Absorb.setKeys seed (Absorb.swapOut seed parameter gs v) keys) ⟨root, parameter⟩ seed ↔
       keyParameter keys = parameter ∧
-        rootVal (graphFn material answers table) parameter (secretsOfOutputs v) = root := by
+        rootVal ⟨graphFn material answers table⟩ parameter (secretsOfOutputs v) = root := by
   let : ShakeTable := tableOf (Absorb.setKeys seed (Absorb.swapOut seed parameter gs v) keys)
   set g := graphFn material answers table
   have hd : ShakeTable.fn (keygenHashInput keyTag .keys seed) = keys :=
@@ -360,32 +360,32 @@ theorem touched_good_eq (material : Material) (answers : CanonicalGraphLabels)
       H table (Absorb.setKeys seed (Absorb.swapOut seed parameter gs v) k) = H table gs) :
     ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
       ∑' gs, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-        (H table gs * (if Good (graphFn material answers table) gs ⟨root, parameter⟩ seed then 1 else 0)) =
+        (H table gs * (if Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed then 1 else 0)) =
       ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
         ∑' gs, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-          (H table gs * (eps * rootProb (graphFn material answers table) parameter root)) := by
+          (H table gs * (eps * rootProb ⟨graphFn material answers table⟩ parameter root)) := by
   refine tsum_congr fun table => ?_
   congr 1
-  set R := rootProb (graphFn material answers table) parameter root with hR
+  set R := rootProb ⟨graphFn material answers table⟩ parameter root with hR
   rw [tsum_setKeys seed, tsum_swapOut seed parameter]
   have hk : ∀ gs v, ∑' k, Pr{let x ← ($ᵗ ShakeOutput : ProbComp ShakeOutput)}[x = k] *
       (H table (Absorb.setKeys seed (Absorb.swapOut seed parameter gs v) k) *
-        (if Good (graphFn material answers table)
+        (if Good ⟨graphFn material answers table⟩
           (Absorb.setKeys seed (Absorb.swapOut seed parameter gs v) k)
           ⟨root, parameter⟩ seed then 1 else 0)) =
       eps * H table gs *
-        (if rootVal (graphFn material answers table) parameter (secretsOfOutputs v) = root
+        (if rootVal ⟨graphFn material answers table⟩ parameter (secretsOfOutputs v) = root
           then 1 else 0) := by
     intro gs v
     calc _ = ∑' k, H table gs *
-          (if rootVal (graphFn material answers table) parameter (secretsOfOutputs v) = root
+          (if rootVal ⟨graphFn material answers table⟩ parameter (secretsOfOutputs v) = root
             then 1 else 0) *
           (Pr{let x ← ($ᵗ ShakeOutput : ProbComp ShakeOutput)}[x = k] *
             (if keyParameter k = parameter then 1 else 0)) :=
           tsum_congr fun k => by
             rw [hH, good_swap]
             by_cases ha : keyParameter k = parameter <;>
-              by_cases hb : rootVal (graphFn material answers table) parameter
+              by_cases hb : rootVal ⟨graphFn material answers table⟩ parameter
                 (secretsOfOutputs v) = root <;>
               simp [ha, hb, mul_comm]
       _ = _ := by
@@ -394,11 +394,11 @@ theorem touched_good_eq (material : Material) (answers : CanonicalGraphLabels)
   simp only [hk]
   have hv : ∀ gs, ∑' v, Pr{let x ← ($ᵗ Outputs : ProbComp Outputs)}[x = v] *
       (eps * H table gs *
-        (if rootVal (graphFn material answers table) parameter (secretsOfOutputs v) = root
+        (if rootVal ⟨graphFn material answers table⟩ parameter (secretsOfOutputs v) = root
           then 1 else 0)) = eps * R * H table gs := by
     intro gs
     calc _ = ∑' v, eps * H table gs * (Pr{let x ← ($ᵗ Outputs : ProbComp Outputs)}[x = v] *
-          (if rootVal (graphFn material answers table) parameter (secretsOfOutputs v) = root
+          (if rootVal ⟨graphFn material answers table⟩ parameter (secretsOfOutputs v) = root
             then 1 else 0)) := tsum_congr fun v => by ring
       _ = _ := by
           rw [ENNReal.tsum_mul_left, tsum_indicator, hR, rootProb]
@@ -483,7 +483,7 @@ theorem probEvent_win_le (adversary : Adversary) (q : Nat) (material : Material)
         (do
           let table ← ($ᵗ Eager.Table : ProbComp Eager.Table)
           let v ← ($ᵗ Outputs : ProbComp Outputs)
-          pure (table, v))}[rootVal (graphFn material answers x.1) (SeedModel.parameter material)
+          pure (table, v))}[rootVal ⟨graphFn material answers x.1⟩ (SeedModel.parameter material)
             (secretsOfOutputs x.2) = (publicData (labelsOf material answers)).root] := by
   set parameter := SeedModel.parameter material
   set root := (publicData (labelsOf material answers)).root
@@ -491,15 +491,15 @@ theorem probEvent_win_le (adversary : Adversary) (q : Nat) (material : Material)
     Pr{let result ← seedRun adversary gs q material answers table rnd}[Hits (SeedSet parameter seed) result.2]
   have hper : ∀ table gs, Pr{let x ← seedRun adversary gs q material answers table rnd}[Win x] ≤
       ∑' seed, hits seed table gs *
-        (if Good (graphFn material answers table) gs ⟨root, parameter⟩ seed then 1 else 0) := by
+        (if Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed then 1 else 0) := by
     intro table gs
     calc _ ≤ Pr{let result ← seedRun adversary gs q material answers table rnd}[∃ seed, Hits (SeedSet parameter seed) result.2 ∧
-          Good (graphFn material answers table) gs ⟨root, parameter⟩ seed] :=
+          Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed] :=
           prEvent_mono_of_support _ _ _ fun result hres hwin =>
             win_touches adversary gs q material answers table rnd result hres hwin
       _ ≤ _ := probEvent_exists_le_tsum _ _
       _ = _ := tsum_congr fun seed => by
-          by_cases hgood : Good (graphFn material answers table) gs ⟨root, parameter⟩ seed
+          by_cases hgood : Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed
           · simp only [hgood, and_true, ite_true, mul_one]
             rfl
           · simp [hgood]
@@ -512,52 +512,52 @@ theorem probEvent_win_le (adversary : Adversary) (q : Nat) (material : Material)
   calc _ ≤ ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
         ∑' gs, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
         ∑' seed, hits seed table gs *
-          (if Good (graphFn material answers table) gs ⟨root, parameter⟩ seed then 1 else 0) := by
+          (if Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed then 1 else 0) := by
         refine tsum_le_tsum fun table => mul_le_mul' le_rfl ?_
         rw [OracleComp.prEvent_bind_eq_tsum]
         exact tsum_le_tsum fun gs => mul_le_mul' le_rfl (hper table gs)
     _ = ∑' seed : MasterSeed, ∑' table : Eager.Table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
           ∑' gs : STab, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] * (hits seed table gs *
-            (if Good (graphFn material answers table) gs ⟨root, parameter⟩ seed then 1 else 0)) := by
+            (if Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed then 1 else 0)) := by
         simp only [← ENNReal.tsum_mul_left]
         calc _ = ∑' table : Eager.Table, ∑' seed : MasterSeed, ∑' gs : STab,
               Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
                 (Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] * (hits seed table gs *
-                  (if Good (graphFn material answers table) gs ⟨root, parameter⟩ seed then 1 else 0))) :=
+                  (if Good ⟨graphFn material answers table⟩ gs ⟨root, parameter⟩ seed then 1 else 0))) :=
               tsum_congr fun table => tsum_comm
           _ = _ := tsum_comm
     _ = ∑' seed : MasterSeed, ∑' table : Eager.Table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
           ∑' gs : STab, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-            (hits seed table gs * (eps * rootProb (graphFn material answers table) parameter root)) :=
+            (hits seed table gs * (eps * rootProb ⟨graphFn material answers table⟩ parameter root)) :=
         tsum_congr fun seed => touched_good_eq material answers parameter root seed (hits seed)
           (hinv seed)
     _ = ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
           ∑' gs, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-            (eps * rootProb (graphFn material answers table) parameter root *
+            (eps * rootProb ⟨graphFn material answers table⟩ parameter root *
               ∑' seed, hits seed table gs) := by
         simp only [← ENNReal.tsum_mul_left]
         calc _ = ∑' table : Eager.Table, ∑' seed : MasterSeed, ∑' gs : STab,
               Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
                 (Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-                  (hits seed table gs * (eps * rootProb (graphFn material answers table) parameter root))) :=
+                  (hits seed table gs * (eps * rootProb ⟨graphFn material answers table⟩ parameter root))) :=
               tsum_comm
           _ = ∑' table : Eager.Table, ∑' gs : STab, ∑' seed : MasterSeed,
               Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
                 (Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-                  (hits seed table gs * (eps * rootProb (graphFn material answers table) parameter root))) :=
+                  (hits seed table gs * (eps * rootProb ⟨graphFn material answers table⟩ parameter root))) :=
               tsum_congr fun table => tsum_comm
           _ = _ := tsum_congr fun table => tsum_congr fun gs => tsum_congr fun seed => by ring
     _ ≤ ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
           ∑' gs, Pr{let x ← ($ᵗ STab : ProbComp STab)}[x = gs] *
-            (eps * rootProb (graphFn material answers table) parameter root * q) :=
+            (eps * rootProb ⟨graphFn material answers table⟩ parameter root * q) :=
         tsum_le_tsum fun table => mul_le_mul' le_rfl (tsum_le_tsum fun gs =>
           mul_le_mul' le_rfl (mul_le_mul' le_rfl
             (tsum_probEvent_hits_le adversary gs q material answers table rnd)))
     _ ≤ ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
-          (eps * rootProb (graphFn material answers table) parameter root * q) :=
+          (eps * rootProb ⟨graphFn material answers table⟩ parameter root * q) :=
         tsum_le_tsum fun table => mul_le_mul' le_rfl (DetValue.tsum_prob_mul_le _ _)
     _ = q * eps * ∑' table, Pr{let x ← ($ᵗ Eager.Table : ProbComp Eager.Table)}[x = table] *
-          rootProb (graphFn material answers table) parameter root := by
+          rootProb ⟨graphFn material answers table⟩ parameter root := by
         rw [← ENNReal.tsum_mul_left]
         refine tsum_congr fun table => ?_
         ring

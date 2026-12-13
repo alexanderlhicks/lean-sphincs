@@ -79,9 +79,9 @@ def SourceHash : OracleWorld.Domain → Prop
 instance (input : OracleWorld.Domain) : Decidable (SourceHash input) := by
   cases input <;> unfold SourceHash <;> infer_instance
 
-noncomputable def fixedHashWorld (outside : QueryImpl HashSpec Id) : QueryImpl OracleWorld PMF
+noncomputable def fixedHashWorld (outside : QueryImpl HashSpec Id) : QueryImpl OracleWorld PMF := ⟨fun
   | .inl _sample => Cslib.Probability.PMF.uniformOfFintype _
-  | .inr bytes => PMF.pure (outside bytes)
+  | .inr bytes => PMF.pure (outside bytes)⟩
 
 end leanSphincs.Security.Prefix
 
@@ -178,9 +178,9 @@ theorem fixedHashWorld_lift_hash (f : QueryImpl HashSpec Id) {α : Type}
     simulateQ (fixedHashWorld f) (liftM computation : OracleComp OracleWorld α) =
       PMF.pure (evalWithAnswerFn f computation) := by
   have hlift : simulateQ (fixedHashWorld f) (liftM computation : OracleComp OracleWorld α) =
-      simulateQ (fun bytes => PMF.pure (f bytes) : QueryImpl HashSpec PMF) computation :=
+      simulateQ (⟨fun bytes => PMF.pure (f bytes)⟩ : QueryImpl HashSpec PMF) computation :=
     QueryImpl.simulateQ_liftComp_right_eq_of_apply (fixedHashWorld f)
-      (fun bytes => PMF.pure (f bytes)) (fun _ => rfl) computation
+      ⟨fun bytes => PMF.pure (f bytes)⟩ (fun _ => rfl) computation
   rw [hlift]
   clear hlift
   induction computation using OracleComp.inductionOn with

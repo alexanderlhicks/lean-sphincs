@@ -37,7 +37,7 @@ noncomputable instance unitOutputSampleable : SampleableType (Unit → HashOutpu
 def secretsOfOutputs (outputs : Outputs) : Secrets := outputs
 
 /-- The answers of a uniform table of short inputs. -/
-noncomputable def answersOf (table : Eager.Table) : QueryImpl HashSpec Id := extend ∅ table
+noncomputable def answersOf (table : Eager.Table) : QueryImpl HashSpec Id := ⟨extend ∅ table⟩
 
 theorem answersOf_short (table : Eager.Table) {input : HashInput} (h : IsShort input) :
     answersOf table input = table ⟨input, h⟩ := by

@@ -26,7 +26,7 @@ structure Adversary where
 noncomputable def oracles (sk : Seeded.SecretKey) :
     QueryImpl (HashWorld + SigningSpec) (OracleComp HashWorld) :=
   QueryImpl.ofLift HashWorld (OracleComp HashWorld) +
-    (fun message => liftM (Seeded.sign sk message : OracleComp HashesSpec (Option Signature)) :
+    (⟨fun message => liftM (Seeded.sign sk message : OracleComp HashesSpec (Option Signature))⟩ :
       QueryImpl SigningSpec (OracleComp HashWorld))
 
 /-- The game: whether the adversary's seed `x` gives the public key. -/

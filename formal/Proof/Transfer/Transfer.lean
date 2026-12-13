@@ -30,9 +30,9 @@ variable {Dg E C Msg : Type}
 /-! ## Games with an honest part and an adversary -/
 
 def hEmbed : QueryImpl (unifSpec + roSpec Msg (List Dg))
-    (OracleComp (dSpec Msg Dg (SpState Dg E C)))
+    (OracleComp (dSpec Msg Dg (SpState Dg E C))) := ⟨fun
   | .inl n => liftM ((dSpec Msg Dg (SpState Dg E C)).query (.inl n))
-  | .inr m => liftM ((dSpec Msg Dg (SpState Dg E C)).query (.inr (.inl m)))
+  | .inr m => liftM ((dSpec Msg Dg (SpState Dg E C)).query (.inr (.inl m)))⟩
 
 /-- A computation of the honest parts as a distinguisher computation that never queries `π`. -/
 def liftH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (List Dg)) α) :
@@ -41,9 +41,9 @@ def liftH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (List Dg)) α) :
 
 /-- The honest parts' hash in the random oracle model: `roOuts` at every hash query. -/
 noncomputable def outsImpl : QueryImpl (unifSpec + roSpec Msg (List Dg))
-    (OracleComp (unifSpec + roSpec Msg Dg))
+    (OracleComp (unifSpec + roSpec Msg Dg)) := ⟨fun
   | .inl n => liftM ((unifSpec + roSpec Msg Dg).query (.inl n))
-  | .inr m => roOuts P m
+  | .inr m => roOuts P m⟩
 
 /-- A computation of the honest parts in the random oracle model. -/
 noncomputable def romH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (List Dg)) α) :
@@ -58,15 +58,16 @@ theorem run_idealImpl_liftH {α : Type} (X : OracleComp (unifSpec + roSpec Msg (
   | pure a => simp
   | query_bind t k ih =>
     rw [simulateQ_query_bind, simulateQ_bind, StateT.run_bind, simulateQ_query_bind]
+    simp only [ih]
     rcases t with n | m
     · simp only [hEmbed, outsImpl, simulateQ_query, OracleQuery.input_query,
         OracleQuery.cont_query, id_map, idealImpl, StateT.run_monadLift, monadLift_self,
-        bind_assoc, pure_bind, ih]
+        bind_assoc, pure_bind]
       simp [map_eq_bind_pure_comp]
       rfl
     · simp only [hEmbed, outsImpl, simulateQ_query, OracleQuery.input_query,
         OracleQuery.cont_query, id_map, idealImpl, StateT.run_monadLift, monadLift_self,
-        bind_assoc, pure_bind, ih]
+        bind_assoc, pure_bind]
       simp [map_eq_bind_pure_comp]
 
 /-- The ROM adversary of an RPM adversary `A`: its permutation queries go to the simulator. -/

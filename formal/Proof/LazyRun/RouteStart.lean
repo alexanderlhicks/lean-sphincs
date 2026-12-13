@@ -47,8 +47,8 @@ theorem seedFree_le_stopped (adversary : Adversary) (q : Nat)
   refine (seedFree_le_expose (internalize adversary) q Win
     (fun keyOutput fixed highs remaining outsideTable =>
       cs (resultsOf (truncateHash keyOutput) (keyMessages (sampleData keyOutput fixed highs remaining))
-        (outsideFn (splitMaterial keyOutput highs remaining fixed)
-          (splitAnswers highs remaining fixed) outsideTable)))).trans (le_of_eq ?_)
+        ⟨outsideFn (splitMaterial keyOutput highs remaining fixed)
+          (splitAnswers highs remaining fixed) outsideTable⟩))).trans (le_of_eq ?_)
   refine probEvent_bind_congr₂ _ _ _ _ _ fun keyOutput => ?_
   refine probEvent_bind_congr₂ _ _ _ _ _ fun fixed => ?_
   refine probEvent_bind_congr₂ _ _ _ _ _ fun highs => ?_

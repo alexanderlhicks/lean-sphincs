@@ -21,20 +21,20 @@ namespace leanSphincs.Rpm
 abbrev FwdSpec := KeccakState →ₒ KeccakState
 
 def fwdImpl : QueryImpl FwdSpec (OracleComp RandomPermutationOracles) :=
-  fun x ↦ queryPermutation x
+  ⟨fun x ↦ queryPermutation x⟩
 
-def fnImpl (g : KeccakState → KeccakState) : QueryImpl FwdSpec Id := fun x ↦ g x
+def fnImpl (g : KeccakState → KeccakState) : QueryImpl FwdSpec Id := ⟨fun x ↦ g x⟩
 
 /-! ## The two hashes over forward calls -/
 
 variable [Params]
 
-def twoHashFwd : QueryImpl TwoHash (OracleComp FwdSpec)
+def twoHashFwd : QueryImpl TwoHash (OracleComp FwdSpec) := ⟨fun
   | .inl m => keccakReading <$> (Digest256.toBytes <$>
       keccak256With (fun x ↦ (liftM (FwdSpec.query x) : OracleComp FwdSpec KeccakState)) m)
   | .inr (m, read) => (fun bytes : Vector UInt8 read.bytes ↦ shakeReading bytes.toList) <$>
       shake256With (fun x ↦ (liftM (FwdSpec.query x) : OracleComp FwdSpec KeccakState)) m
-        read.bytes
+        read.bytes⟩
 
 theorem simulateQ_squeezeWith {ι : Type} {spec : OracleSpec ι} {m : Type → Type} [Monad m]
     [LawfulMonad m] (impl : QueryImpl spec m)
@@ -63,14 +63,14 @@ theorem simulateQ_twoHashOverPermutation_eq {α : Type} (Y : OracleComp TwoHash 
       simulateQ fwdImpl (simulateQ twoHashFwd Y) := by
   rw [← QueryImpl.simulateQ_compose]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rw [QueryImpl.apply_compose]
   exact twoHashOverPermutation_eq t
 
 /-! ## The two hashes over a function -/
 
 def twoHashFn (g : KeccakState → KeccakState) : QueryImpl TwoHash Id :=
-  fun t ↦ simulateQ (fnImpl g) (twoHashFwd t)
+  ⟨fun t ↦ simulateQ (fnImpl g) (twoHashFwd t)⟩
 
 theorem length_squeezeWith_id (g : KeccakState → Id KeccakState) : ∀ (more : ℕ) (s : KeccakState),
     (Id.run (squeezeWith g more s)).length = more + 1
@@ -140,9 +140,9 @@ section Fixed
 variable (f : QueryImpl HashSpec Id) (T : HashInput → ShakeOutput)
 
 /-- The two hashes as functions: Keccak-256 `f`, a SHAKE256 call the prefix it reads of the table's answer. -/
-def fixedHashes : QueryImpl TwoHash Id
+def fixedHashes : QueryImpl TwoHash Id := ⟨fun
   | .inl m => f m
-  | .inr (m, read) => shakePrefix read (T m)
+  | .inr (m, read) => shakePrefix read (T m)⟩
 
 @[reducible] def idHash : HasQuery HashSpec Id := ⟨f⟩
 

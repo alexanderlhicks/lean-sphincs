@@ -145,7 +145,7 @@ noncomputable def costInteractionDet (parameter : PublicParameter) (data : Publi
     QueryImpl (OracleWorld + SigningSpec) (WriterT (QueryLog SigningSpec) (OracleComp CostSpec)) :=
   ordinaryCostSource.liftTarget (WriterT (QueryLog SigningSpec) (OracleComp CostSpec)) +
     QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-      (fun message => signCostDet parameter data rnd message)
+      ⟨fun message => signCostDet parameter data rnd message⟩
 
 noncomputable def costRestDet (parameter : PublicParameter) (data : PublicData) (rnd : RTable)
     (adversary : Adversary) : OracleComp CostSpec Bool := do
@@ -266,7 +266,7 @@ theorem fixedCostSource_interactionDet (f : QueryImpl HashSpec Id) (parameter : 
         (QueryImpl.ofLift OracleWorld
           (WriterT (QueryLog SigningSpec) (OracleComp OracleWorld)) +
           signingOracle (Completeness.honestKey f seed parameter data.root prf)) := by
-  funext request
+  refine QueryImpl.ext fun request => ?_
   cases request with
   | inl request =>
       change ((fixedCostSource f table).writerTMapBase
@@ -280,7 +280,7 @@ theorem fixedCostSource_interactionDet (f : QueryImpl HashSpec Id) (parameter : 
   | inr message =>
       change ((fixedCostSource f table).writerTMapBase
         (QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-          (fun message => signCostDet parameter data rnd message))) message =
+          ⟨fun message => signCostDet parameter data rnd message⟩)) message =
         ((fixedWorldCost f).writerTMapBase (signingOracle (Completeness.honestKey f seed parameter data.root prf))) message
       rw [signingOracle, map_logging_query, map_logging_query]
       have hsign : (fun message => simulateQ (fixedCostSource f table)
@@ -291,7 +291,7 @@ theorem fixedCostSource_interactionDet (f : QueryImpl HashSpec Id) (parameter : 
         funext message
         exact signCostDet_correct f parameter seed data table hdata htable prf rnd hrnd message
       exact congrArg (fun impl : QueryImpl SigningSpec (AddWriterT Nat PMF) =>
-        impl.withLogging message) hsign
+        impl.withLogging message) (congrArg QueryImpl.mk hsign)
 
 theorem fixedCostSource_restDet (f : QueryImpl HashSpec Id) (parameter : PublicParameter)
     (seed : MasterSeed) (data : PublicData) (table : HiddenGraph.Table)

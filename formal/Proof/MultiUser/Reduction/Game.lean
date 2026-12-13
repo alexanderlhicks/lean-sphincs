@@ -128,16 +128,16 @@ def askTail (u : Fin N) (index : Index) (sel : Sel) : OracleComp (GameSpec N) Ta
 
 /-- A computation of the unified-oracle world, in the game. -/
 def liftWorld {α : Type} (x : OracleComp UWorld α) : OracleComp (GameSpec N) α :=
-  simulateQ (fun t => liftM ((GameSpec N).query (.inl t))) x
+  simulateQ ⟨fun t => liftM ((GameSpec N).query (.inl t))⟩ x
 
 /-- The queries of a computation of the unified-oracle world are answered as queries of the
 world. -/
 theorem simulateQ_liftWorld {α : Type} {m : Type → Type} [Monad m] [LawfulMonad m]
     (impl : QueryImpl (GameSpec N) m) (x : OracleComp UWorld α) :
-    simulateQ impl (liftWorld x) = simulateQ (fun t => impl (.inl t)) x := by
+    simulateQ impl (liftWorld x) = simulateQ ⟨fun t => impl (.inl t)⟩ x := by
   unfold liftWorld
   rw [simulateQ_comp]
-  exact congrArg (fun h => simulateQ h x) (funext fun t => simulateQ_spec_query _ _)
+  exact congrArg (fun h => simulateQ h x) (QueryImpl.ext fun t => simulateQ_spec_query _ _)
 
 /-- A signature of user `u` under the public key `pk`, with two queries to its key: the base
 randomizer, the scan for a kept index and the digest under `pk`, and the tail at the digest's index
@@ -177,27 +177,27 @@ def GameState.answer (g : GameState N) (request : Fin N × Message) : Option (Op
 /-- The samples and the hash calls of the adversary and of the verification: a hash call is
 counted and answered while fewer than `qH` were made; beyond, it is answered by `default` and
 `over` is set. -/
-def worldHandler (qH : ℕ) : QueryImpl UWorld (StateT (GameState N) (OracleComp (GameSpec N)))
+def worldHandler (qH : ℕ) : QueryImpl UWorld (StateT (GameState N) (OracleComp (GameSpec N))) := ⟨fun
   | .inl n => StateT.lift (liftM ((GameSpec N).query (.inl (.inl n))))
   | .inr x => StateT.mk fun g =>
     if g.hashes < qH then
       (fun y => (y, { g with hashes := g.hashes + 1 })) <$>
         (liftM ((GameSpec N).query (.inl (.inr x))) : OracleComp (GameSpec N) Rng)
-    else pure (default, { g with over := true })
+    else pure (default, { g with over := true })⟩
 
 /-- The signing requests: a request answered before gets its answer again; a new request is
 signed with `signVia` under the public key of its user, and recorded with its answer (and, if it
 is a signature, with the index and the selection of its digest). -/
 def signHandler (pk : Fin N → PublicKey) :
     QueryImpl (SignSpec N) (StateT (GameState N) (OracleComp (GameSpec N))) :=
-  fun request => StateT.mk fun g =>
+  ⟨fun request => StateT.mk fun g =>
     match g.answer request with
     | some answer => pure (answer, g)
     | none =>
       (fun found => (found.map Prod.fst, { g with
           signed := g.signed ++ [(request, found.map Prod.fst)],
           opened := g.opened ++ (found.map fun s => (request.1, s.2)).toList })) <$>
-        signVia (pk request.1) request.1 request.2
+        signVia (pk request.1) request.1 request.2⟩
 
 /-- The verification of a signed message under a public key: the scheme's verifier
 (`Rpm.scheme.verify`), Keccak-256 calls only. -/
@@ -233,13 +233,13 @@ instance (r : ℕ) (out : Outcome N) : Decidable (Won r out) :=
 
 /-- The queries of the game with secret keys: those of the world are passed on, those to the keys
 are answered by the algorithms of the scheme through `uHash`. -/
-def realImpl (sk : Fin N → Seeded.SecretKey) : QueryImpl (GameSpec N) (OracleComp UWorld)
+def realImpl (sk : Fin N → Seeded.SecretKey) : QueryImpl (GameSpec N) (OracleComp UWorld) := ⟨fun
   | .inl t => liftM (UWorld.query t)
   | .inr (.inl (u, message)) =>
     simulateQ uHash
       (deriveRandomizer (sk u).prf (sk u).parameter message : OracleComp SchemeHashSpec _)
   | .inr (.inr (u, index, sel)) =>
-    simulateQ uHash (signTail (sk u) index sel : OracleComp SchemeHashSpec _)
+    simulateQ uHash (signTail (sk u) index sel : OracleComp SchemeHashSpec _)⟩
 
 /-- With secret keys, a computation of the unified-oracle world stays what it is. -/
 theorem simulateQ_realImpl_liftWorld {α : Type} (sk : Fin N → Seeded.SecretKey)

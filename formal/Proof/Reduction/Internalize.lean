@@ -298,7 +298,7 @@ theorem evalDist_map_rel {X Y V W : Type} (x : ProbComp X) (y : ProbComp Y) (vX 
 abbrev AdvSpec := OracleWorld + SigningSpec
 
 noncomputable def liftWorldImpl : QueryImpl OracleWorld (OracleComp AdvSpec) :=
-  fun t => liftM (AdvSpec.query (Sum.inl t))
+  ⟨fun t => liftM (AdvSpec.query (Sum.inl t))⟩
 
 /-- A world computation in the adversary's interface. -/
 noncomputable def liftWorld {α : Type} (x : OracleComp OracleWorld α) : OracleComp AdvSpec α :=
@@ -317,10 +317,10 @@ noncomputable def forward (input : AdvSpec.Domain) :
   (fun answer => (answer, cache)) <$> (liftM (AdvSpec.query input) : OracleComp AdvSpec _)
 
 noncomputable def internalImpl :
-    QueryImpl AdvSpec (StateT (QueryCache HashSpec) (OracleComp AdvSpec))
+    QueryImpl AdvSpec (StateT (QueryCache HashSpec) (OracleComp AdvSpec)) := ⟨fun
   | .inl (.inl draw) => forward (.inl (.inl draw))
   | .inl (.inr input) => if IsShort input then forward (.inl (.inr input)) else privateRead input
-  | .inr message => forward (.inr message)
+  | .inr message => forward (.inr message)⟩
 
 /-- The adversary with every long hash input answered privately. -/
 noncomputable def internalize (adversary : Adversary) : Adversary :=

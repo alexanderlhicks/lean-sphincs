@@ -33,16 +33,16 @@ variable [Params]
 open Concrete Security Security.Natural
 
 /-- The Keccak-256 answers of a function of the unified oracle. -/
-def keccakOf (H : HashFun) : QueryImpl HashSpec Id := fun x => (H (.inl x)).1
+def keccakOf (H : HashFun) : QueryImpl HashSpec Id := ⟨fun x => (H (.inl x)).1⟩
 
 /-- The SHAKE256 answers of a function of the unified oracle, as a table. -/
 abbrev tableOf (H : HashFun) : ShakeTable := ⟨fun x => (H (.inr x)).2⟩
 
 /-- The scheme's hash calls in the one-oracle world: a Keccak-256 call is a query, a SHAKE256 call
 is a dummy query of its input and the table's answer cut to the bytes it reads. -/
-noncomputable def toTable [ShakeTable] : QueryImpl SchemeHashSpec (OracleComp HashSpec)
+noncomputable def toTable [ShakeTable] : QueryImpl SchemeHashSpec (OracleComp HashSpec) := ⟨fun
   | .inl x => liftM (HashSpec.query x)
-  | .inr call => shakePrefix call.2 <$> tableQuery call.1
+  | .inr call => shakePrefix call.2 <$> tableQuery call.1⟩
 
 /-- The value of a program under `H` is the value of its one-oracle version under the Keccak-256
 answers of `H`, with the SHAKE256 table of `H`. -/
@@ -54,7 +54,7 @@ theorem evalH_eq_evalWithAnswerFn {α : Type} (H : HashFun) (oa : OracleComp Sch
   show simulateQ (hImpl H) oa = simulateQ (keccakOf H) (simulateQ toTable oa)
   rw [← QueryImpl.simulateQ_compose]
   congr 1
-  funext call
+  refine QueryImpl.ext fun call => ?_
   rcases call with x | call
   · show (H (.inl x)).1 = simulateQ (keccakOf H) (liftM (HashSpec.query x))
     rw [simulateQ_spec_query]
@@ -106,8 +106,8 @@ theorem evalH_verify (H : HashFun) (pk : PublicKey) (message : Message) (signatu
 /-! ### Keccak-256-only programs -/
 
 /-- A Keccak-256 query as a scheme hash call. -/
-def liftKeccak : QueryImpl HashSpec (OracleComp SchemeHashSpec) := fun x =>
-  liftM (SchemeHashSpec.query (.inl x))
+def liftKeccak : QueryImpl HashSpec (OracleComp SchemeHashSpec) := ⟨fun x =>
+  liftM (SchemeHashSpec.query (.inl x))⟩
 
 /-- A SHAKE256 capability of `OracleComp SchemeHashSpec` that makes a Keccak-256 query of the input
 and answers from a fixed table: what `simulateQ liftKeccak` makes of `tableQuery`. -/

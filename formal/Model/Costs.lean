@@ -65,7 +65,7 @@ noncomputable def signingCostGame
   let (publicKey, secretKey) ← scheme.generateKeys seed
   let message ← simulateQ
     (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
-      (scheme.sign secretKey : QueryImpl (Message →ₒ Option Signature) _)) (adversary publicKey)
+      (⟨scheme.sign secretKey⟩ : QueryImpl (Message →ₒ Option Signature) _)) (adversary publicKey)
   withQueryCost permutationCallCost (scheme.sign secretKey message)
 
 /-- Signing within `calls` calls of `π`, for a message an adversary chooses: every adversary that, on

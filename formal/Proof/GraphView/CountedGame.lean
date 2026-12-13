@@ -26,7 +26,7 @@ abbrev CostSpec := HiddenCost.SourceCostSpec HashInput HashOutput Coordinate
 noncomputable def fixedCostSource (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table) :
     QueryImpl CostSpec (AddWriterT Nat PMF) :=
   QueryImpl.withAddCost (spec := CostSpec)
-    (fun | .inl request => fixedSource f table request | .inr _ => PMF.pure ())
+    ⟨fun | .inl request => fixedSource f table request | .inr _ => PMF.pure ()⟩
     HiddenCost.sourceCost
 
 omit [ShakeTable] in
@@ -53,7 +53,7 @@ theorem fixedWorldCost_lift_hash (f : QueryImpl HashSpec Id)
         (liftM computation : OracleComp OracleWorld α)) := by
     rw [QueryCap.simulate_withCost]
     congr 2
-    funext input
+    refine QueryImpl.ext fun input => ?_
     cases input <;> simp only [fixedWorldCost, QueryImpl.withAddCost_apply] <;> rfl
   rw [hcount, fixedHashWorld_counted_lift_hash]
   rfl
@@ -337,22 +337,22 @@ open Concrete Completeness Prefix HiddenGraph SeedCoupling
 set_option backward.isDefEq.respectTransparency false
 attribute [local irreducible] signCostSource Seeded.keygenFromSeed
 
-def ordinaryCostSource : QueryImpl OracleWorld (OracleComp CostSpec)
+def ordinaryCostSource : QueryImpl OracleWorld (OracleComp CostSpec) := ⟨fun
   | .inl request => liftM (CostSpec.query (.inl (.inl request)))
-  | .inr request => liftM (CostSpec.query (.inl (.inr (.inl request))))
+  | .inr request => liftM (CostSpec.query (.inl (.inr (.inl request))))⟩
 
 omit [ShakeTable] in
 theorem fixedCostSource_ordinary (f : QueryImpl HashSpec Id) (table : HiddenGraph.Table)
     (request : OracleWorld.Domain) :
     simulateQ (fixedCostSource f table) (ordinaryCostSource request) = fixedWorldCost f request := by
-  cases request <;> rw [ordinaryCostSource, simulateQ_spec_query] <;> rfl
+  cases request <;> dsimp only [ordinaryCostSource] <;> rw [simulateQ_spec_query] <;> rfl
 
 
 noncomputable def costInteraction (parameter : PublicParameter) (data : PublicData) :
     QueryImpl (OracleWorld + SigningSpec) (WriterT (QueryLog SigningSpec) (OracleComp CostSpec)) :=
   ordinaryCostSource.liftTarget (WriterT (QueryLog SigningSpec) (OracleComp CostSpec)) +
     QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-      (fun message => signCostSource parameter data message)
+      ⟨fun message => signCostSource parameter data message⟩
 
 noncomputable def costRest (parameter : PublicParameter) (data : PublicData) (adversary : Adversary) :
     OracleComp CostSpec Bool := do

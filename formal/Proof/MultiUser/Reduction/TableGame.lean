@@ -40,10 +40,10 @@ noncomputable def tableGame (qH : ℕ) (A : Main N) :
 /-- The unified-oracle world when the input of every node is answered by its label in the table,
 every other input lazily. -/
 noncomputable def labelledImpl (T : Table N) :
-    QueryImpl UWorld (StateT (Eager.Cache D Rng) ProbComp)
+    QueryImpl UWorld (StateT (Eager.Cache D Rng) ProbComp) := ⟨fun
   | .inl n => Eager.sampleStep n
   | .inr x => @dite _ (∃ b, build T b = x) (Classical.propDecidable _)
-    (fun h => pure (label T h.choose)) fun _ => Eager.hashStep x
+    (fun h => pure (label T h.choose)) fun _ => Eager.hashStep x⟩
 
 theorem labelledImpl_build {T : Table N} (hT : Good T) (b : Node N) :
     labelledImpl T (.inr (build T b)) = pure (label T b) := by
@@ -64,7 +64,7 @@ theorem simulateQ_keysImpl {T : Table N} (hT : Good T) {α : Type}
     simulateQ (refImpl (builder N).graph T) (simulateQ keysImpl X) =
       simulateQ (labelledImpl T) (simulateQ (realImpl fun u => tableSecretKey T u) X) := by
   rw [simulateQ_comp, simulateQ_comp]
-  refine congrArg (fun h => simulateQ h X) (funext fun t => ?_)
+  refine congrArg (fun h => simulateQ h X) (QueryImpl.ext fun t => ?_)
   rcases t with (n | x) | ⟨u, message⟩ | ⟨u, index, sel⟩
   · exact (simulateQ_spec_query _ _).trans
       (simulateQ_spec_query (labelledImpl T) (.inl n)).symm

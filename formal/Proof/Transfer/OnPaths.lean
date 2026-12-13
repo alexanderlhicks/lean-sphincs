@@ -38,7 +38,7 @@ noncomputable def plainForgeryGame [DecidableEq Message] [DecidableEq Signature]
       (QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (Message →ₒ Option Signature))
           (OracleComp RandomPermutationOracles)) +
-      QueryImpl.withLogging (spec := Message →ₒ Option Signature) (scheme.sign secretKey))
+      QueryImpl.withLogging (spec := Message →ₒ Option Signature) ⟨scheme.sign secretKey⟩)
         (adversary pk)).run
   let verified ← scheme.verify pk message signature
   return verified && decide (¬∃ entry ∈ log, entry.1 = message ∧ entry.2 = some signature)

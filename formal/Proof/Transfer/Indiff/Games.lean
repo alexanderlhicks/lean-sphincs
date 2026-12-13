@@ -49,7 +49,7 @@ noncomputable def rootedAnswer (P : Padding Msg (Dg × E)) [P.Lawful] (β : List
 gets `rootedAnswer`, any other fresh query a uniform state; recorded answers are repeated. -/
 noncomputable def simulator (P : Padding Msg (Dg × E)) [P.Lawful] :
     QueryImpl (permutationOracleSpec (SpState Dg E C))
-      (StateT (SimState Dg E C) (OracleComp (unifSpec + roSpec Msg Dg)))
+      (StateT (SimState Dg E C) (OracleComp (unifSpec + roSpec Msg Dg))) := ⟨fun
   | .forward x => StateT.mk fun σ ↦
       match forwardLookup σ.edges x with
       | some y => pure (y, σ)
@@ -66,7 +66,7 @@ noncomputable def simulator (P : Padding Msg (Dg × E)) [P.Lawful] :
       | some x => pure (x, σ)
       | none => do
         let x ← (liftM ($ᵗ (SpState Dg E C)) : OracleComp (unifSpec + roSpec Msg Dg) _)
-        pure (x, ⟨(x, y) :: σ.edges, σ.chains⟩)
+        pure (x, ⟨(x, y) :: σ.edges, σ.chains⟩)⟩
 
 noncomputable def roAll (ms : List Msg) : OracleComp (unifSpec + roSpec Msg Dg) (List Dg) :=
   ms.mapM fun m' ↦ hq (hs := roSpec Msg Dg) m'
@@ -79,11 +79,11 @@ noncomputable def roOuts (P : Padding Msg (Dg × E)) (m : Msg) :
 /-- The ideal world: coins forwarded, `H` answered by `roOuts`, `π` and `π⁻¹` by the simulator. -/
 noncomputable def idealImpl (P : Padding Msg (Dg × E)) [P.Lawful] :
     QueryImpl (dSpec Msg Dg (SpState Dg E C))
-      (StateT (SimState Dg E C) (OracleComp (unifSpec + roSpec Msg Dg)))
+      (StateT (SimState Dg E C) (OracleComp (unifSpec + roSpec Msg Dg))) := ⟨fun
   | .inl n => liftM (liftM (unifSpec.query n : ProbComp (Fin (n + 1))) :
       OracleComp (unifSpec + roSpec Msg Dg) _)
   | .inr (.inl m) => liftM (roOuts (Dg := Dg) (E := E) P m)
-  | .inr (.inr q) => simulator P q
+  | .inr (.inr q) => simulator P q⟩
 
 /-- The ideal-world run of a distinguisher, from the simulator's initial state. -/
 noncomputable def idealGame (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState Dg E C) {α : Type}
@@ -159,11 +159,11 @@ noncomputable def val (P : Padding Msg (Dg × E)) [P.Lawful] (β : List (Dg × E
 
 /-- The real world over a random function instead of a random permutation. -/
 noncomputable def funImpl (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState Dg E C) :
-    QueryImpl (dSpec Msg Dg (SpState Dg E C)) (StateT (PermutationEdges (SpState Dg E C)) ProbComp)
+    QueryImpl (dSpec Msg Dg (SpState Dg E C)) (StateT (PermutationEdges (SpState Dg E C)) ProbComp) := ⟨fun
   | .inl n => liftM (unifSpec.query n : ProbComp (Fin (n + 1)))
   | .inr (.inl m) => (spongeWith P iv (fun x ↦ lazyFun (.forward x)) m :
       StateT (PermutationEdges (SpState Dg E C)) ProbComp (List Dg))
-  | .inr (.inr q) => lazyFun q
+  | .inr (.inr q) => lazyFun q⟩
 
 /-! ## The simulator over path values -/
 
@@ -190,7 +190,7 @@ def visInv (y u : SpState Dg E C) (σ : SimState Dg E C) : SpState Dg E C × Sim
 /-- The simulator with rooted values from `val`, drawing a uniform state at every query. -/
 noncomputable def idealTImpl (P : Padding Msg (Dg × E)) [P.Lawful] :
     QueryImpl (dSpec Msg Dg (SpState Dg E C))
-      (StateT (SimState Dg E C) (OracleComp (unifSpec + aSpec Msg Dg E C)))
+      (StateT (SimState Dg E C) (OracleComp (unifSpec + aSpec Msg Dg E C))) := ⟨fun
   | .inl n => liftM (liftM (unifSpec.query n : ProbComp (Fin (n + 1))) :
       OracleComp (unifSpec + aSpec Msg Dg E C) _)
   | .inr (.inl m) => liftM (hOuts (Dg := Dg) (E := E) (C := C) P m)
@@ -200,7 +200,7 @@ noncomputable def idealTImpl (P : Padding Msg (Dg × E)) [P.Lawful] :
       pure (r.1, r.2.1)
   | .inr (.inr (.inverse y)) => StateT.mk fun σ ↦ do
       let u ← drawSt
-      pure (visInv y u σ)
+      pure (visInv y u σ)⟩
 
 /-! ## The combined game -/
 
@@ -329,13 +329,13 @@ noncomputable def combStep (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState 
 noncomputable def combReal (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState Dg E C) :
     QueryImpl (dSpec Msg Dg (SpState Dg E C))
       (StateT (CState Dg E C Msg) (OracleComp (unifSpec + aSpec Msg Dg E C))) :=
-  fun t ↦ Prod.fst <$> combStep P iv t
+  ⟨fun t ↦ Prod.fst <$> combStep P iv t⟩
 
 /-- The combined game answering with the visible view: the ideal world. -/
 noncomputable def combIdeal (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState Dg E C) :
     QueryImpl (dSpec Msg Dg (SpState Dg E C))
       (StateT (CState Dg E C Msg) (OracleComp (unifSpec + aSpec Msg Dg E C))) :=
-  fun t ↦ Prod.snd <$> combStep P iv t
+  ⟨fun t ↦ Prod.snd <$> combStep P iv t⟩
 
 /-! ## The visible games -/
 
@@ -348,7 +348,7 @@ def CState.vis (cs : CState Dg E C Msg) : VState Dg E C Msg := (cs.sim, cs.hashe
 sponge's path queries are made and their answers discarded. -/
 noncomputable def visImpl (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState Dg E C) (pre : Bool) :
     QueryImpl (dSpec Msg Dg (SpState Dg E C))
-      (StateT (VState Dg E C Msg) (OracleComp (unifSpec + aSpec Msg Dg E C)))
+      (StateT (VState Dg E C Msg) (OracleComp (unifSpec + aSpec Msg Dg E C))) := ⟨fun
   | .inl n => liftM (liftM (unifSpec.query n : ProbComp (Fin (n + 1))) :
       OracleComp (unifSpec + aSpec Msg Dg E C) _)
   | .inr (.inl m) => StateT.mk fun vs ↦ do
@@ -364,7 +364,7 @@ noncomputable def visImpl (P : Padding Msg (Dg × E)) [P.Lawful] (iv : SpState D
       let u ← drawSt
       let r := visInv y u vs.1
       pure (r.1, (r.2, vs.2.1, vs.2.2 ||
-        ((inverseLookup vs.1.edges y).isNone && decide (u.2 ∈ knownC iv vs.1))))
+        ((inverseLookup vs.1.edges y).isNone && decide (u.2 ∈ knownC iv vs.1))))⟩
 
 end Setting
 

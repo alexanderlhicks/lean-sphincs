@@ -146,24 +146,24 @@ abbrev OneKeyOracles (M Sig : Type) := RandomPermutationOracles + (M →ₒ Opti
 /-- A computation of the model as one of the one-key game: its coins and calls of `π` and `π⁻¹`
 passed on. -/
 def liftInl : QueryImpl RandomPermutationOracles (OracleComp (OneKeyOracles M Sig)) :=
-  fun t ↦ liftM ((OneKeyOracles M Sig).query (.inl t))
+  ⟨fun t ↦ liftM ((OneKeyOracles M Sig).query (.inl t))⟩
 
 /-- The reduction's answers to the adversary's queries: a coin or a call of `π` or `π⁻¹` passed on,
 a signing request for the guessed user `i` passed on to the one-key game, a signing request for
 another user answered by the signer with that user's secret key. -/
 noncomputable def guessOracles {n : ℕ} (i : Fin n) (secretKeys : Fin n → SK) :
-    QueryImpl (RandomPermutationOracles + SigningOracle n M Sig) (OracleComp (OneKeyOracles M Sig))
+    QueryImpl (RandomPermutationOracles + SigningOracle n M Sig) (OracleComp (OneKeyOracles M Sig)) := ⟨fun
   | .inl t => liftM ((OneKeyOracles M Sig).query (.inl t))
   | .inr (user, message) =>
       if user = i then liftM ((OneKeyOracles M Sig).query (.inr message))
-      else simulateQ liftInl (scheme.sign (secretKeys user) message)
+      else simulateQ liftInl (scheme.sign (secretKeys user) message)⟩
 
 /-- The guessed user's secret key is not used. -/
 theorem guessOracles_congr {n : ℕ} (i : Fin n) {secretKeys secretKeys' : Fin n → SK}
     (h : ∀ j, j ≠ i → secretKeys j = secretKeys' j) :
     guessOracles (M := M) (Sig := Sig) scheme i secretKeys =
       guessOracles scheme i secretKeys' := by
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with t | ⟨user, message⟩
   · rfl
   · by_cases hu : user = i

@@ -153,7 +153,7 @@ theorem prEvent_failGame_le (δ : ℝ≥0∞) (hland : landFail ^ 2 ^ 31 ≤ δ)
 /-- An adversary without a signing oracle as one that does not use it. -/
 def embedImpl : QueryImpl RandomPermutationOracles
     (OracleComp (RandomPermutationOracles + (Unit →ₒ Unit))) :=
-  fun t ↦ liftM ((RandomPermutationOracles + (Unit →ₒ Unit)).query (.inl t))
+  ⟨fun t ↦ liftM ((RandomPermutationOracles + (Unit →ₒ Unit)).query (.inl t))⟩
 
 theorem phase_embed {α : Type} (sign : Unit → OracleComp RandomPermutationOracles Unit)
     (A : OracleComp RandomPermutationOracles α) :

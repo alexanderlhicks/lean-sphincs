@@ -43,18 +43,18 @@ variable [SampleableType SigD] [SampleableType D]
 
 /-- The oracles of the cover game. -/
 noncomputable def gameImpl (r : ℕ) :
-    QueryImpl (spec N SigD D) (StateT (State N SigD D) ProbComp)
+    QueryImpl (spec N SigD D) (StateT (State N SigD D) ProbComp) := ⟨fun
   | .sign u => StateT.mk fun s =>
       if (s.signed u).length < r then
         (fun digest => (some digest, s.sign u digest)) <$> ($ᵗ SigD)
       else pure (none, s)
   | .attempt u => StateT.mk fun s =>
       if 0 < s.budget then (fun digest => (some digest, s.attempt u digest)) <$> ($ᵗ D)
-      else pure (none, s)
+      else pure (none, s)⟩
 
 /-- The adversary's own randomness leaves the state alone. -/
 noncomputable def randomnessImpl : QueryImpl unifSpec (StateT (State N SigD D) ProbComp) :=
-  fun t => StateT.mk fun s => (fun x => (x, s)) <$> (query (spec := unifSpec) t : ProbComp _)
+  ⟨fun t => StateT.mk fun s => (fun x => (x, s)) <$> (query (spec := unifSpec) t : ProbComp _)⟩
 
 /-- The oracles of the adversary: its randomness and the cover game. -/
 noncomputable def adversaryImpl (r : ℕ) :

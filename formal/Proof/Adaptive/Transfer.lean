@@ -22,7 +22,7 @@ variable {Req Resp : Type}
 theorem simulateQ_eq_fst_phase {α : Type} (sign : Req → OracleComp RandomPermutationOracles Resp)
     (oa : OracleComp (RandomPermutationOracles + (Req →ₒ Resp)) α) :
     simulateQ (QueryImpl.ofLift RandomPermutationOracles (OracleComp RandomPermutationOracles) +
-      (sign : QueryImpl (Req →ₒ Resp) (OracleComp RandomPermutationOracles))) oa =
+      (⟨sign⟩ : QueryImpl (Req →ₒ Resp) (OracleComp RandomPermutationOracles))) oa =
       Prod.fst <$> phase sign oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => simp [phase_pure]

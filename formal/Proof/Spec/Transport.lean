@@ -42,9 +42,9 @@ theorem simulateQ_permutationImpl_liftM {α : Type} (σ : Equiv.Perm KeccakState
 are, a signing request decoded and its answer encoded. -/
 def translate (request : Req' → Req) (response : Resp → Resp') :
     QueryImpl (RandomPermutationOracles + (Req' →ₒ Resp'))
-      (OracleComp (RandomPermutationOracles + (Req →ₒ Resp)))
+      (OracleComp (RandomPermutationOracles + (Req →ₒ Resp))) := ⟨fun
   | .inl t => liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inl t))
-  | .inr m => response <$> liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inr (request m)))
+  | .inr m => response <$> liftM ((RandomPermutationOracles + (Req →ₒ Resp)).query (.inr (request m)))⟩
 
 theorem translate_ownCalls (request : Req' → Req) (response : Resp → Resp')
     (t : (RandomPermutationOracles + (Req' →ₒ Resp')).Domain) :

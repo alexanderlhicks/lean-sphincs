@@ -45,8 +45,8 @@ noncomputable def countedOracle :=
 /-- The signing oracle: `Seeded.sign` with the secret key, logging every request and answer. -/
 noncomputable def signingOracle (sk : Seeded.SecretKey) :
     QueryImpl SigningSpec (WriterT (QueryLog SigningSpec) (OracleComp HashWorld)) :=
-  QueryImpl.withLogging fun request =>
-    liftM (Seeded.sign sk request : OracleComp HashesSpec (Option Signature))
+  QueryImpl.withLogging ⟨fun request =>
+    liftM (Seeded.sign sk request : OracleComp HashesSpec (Option Signature))⟩
 
 /-- The game: a uniform master seed, key generation, the adversary with the signing oracle, and the
 verification of its forgery. The adversary wins when the forgery verifies, it asked for at most

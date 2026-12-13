@@ -96,15 +96,15 @@ abbrev World (R₁ R₂ : Type) := unifSpec + RoSpec R₁ R₂
 variable {R₁ R₂ K Seed PK SK Req Resp F : Type}
 
 /-- The scheme's hash calls with the two random oracles (`cut k` of the second's answer). -/
-def hashW (cut : K → R₂ → R₂) : QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp (World R₁ R₂))
+def hashW (cut : K → R₂ → R₂) : QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp (World R₁ R₂)) := ⟨fun
   | .inl m => liftM ((World R₁ R₂).query (.inr (.inl m)))
   | .inr (m, k) => cut k <$> (liftM ((World R₁ R₂).query (.inr (.inr m))) :
-      OracleComp (World R₁ R₂) R₂)
+      OracleComp (World R₁ R₂) R₂)⟩
 
 def signingOracle (cut : K → R₂ → R₂) (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)
     (sk : SK) :
     QueryImpl (Req →ₒ Resp) (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp (World R₁ R₂))) :=
-  QueryImpl.withLogging fun r ↦ simulateQ (hashW cut) (S.sign sk r)
+  QueryImpl.withLogging ⟨fun r ↦ simulateQ (hashW cut) (S.sign sk r)⟩
 
 /-- The ROM game: the SUF-CMA game with the two random oracles and a logging signing oracle. -/
 noncomputable def romGame (cut : K → R₂ → R₂)
@@ -156,17 +156,17 @@ def shakeRead (len : K → ℕ) (rd : K → List UInt8 → R₂) (k : K) (blocks
 
 /-- The two hashes as the hash oracle on byte states (`keccakRead`, `shakeRead`). -/
 def hashKB (len : K → ℕ) (rd : K → List UInt8 → R₂) :
-    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KSpecB)
+    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KSpecB) := ⟨fun
   | .inl m => keccakRead e₁ <$>
       (liftM (KSpecB.query (.inr (.inl (.inl m)))) : OracleComp KSpecB (List RateBytes))
   | .inr (m, k) => shakeRead len rd k <$>
       (liftM (KSpecB.query (.inr (.inl (.inr (m, (len k - 1) / 136))))) :
-        OracleComp KSpecB (List RateBytes))
+        OracleComp KSpecB (List RateBytes))⟩
 
 def signingOracleKB (len : K → ℕ) (rd : K → List UInt8 → R₂)
     (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (sk : SK) :
     QueryImpl (Req →ₒ Resp) (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp KSpecB)) :=
-  QueryImpl.withLogging fun r ↦ simulateQ (hashKB e₁ len rd) (S.sign sk r)
+  QueryImpl.withLogging ⟨fun r ↦ simulateQ (hashKB e₁ len rd) (S.sign sk r)⟩
 
 noncomputable def rpmGameB (len : K → ℕ) (rd : K → List UInt8 → R₂)
     (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)
@@ -200,11 +200,11 @@ of the RPM game, read by `toN` it is the ROM game. -/
 abbrev Mixed (R₁ R₂ K : Type) := MixedSpec (List UInt8) (List UInt8) R₁ R₂ K 136
 
 def hashM : QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp (Mixed R₁ R₂ K)) :=
-  fun t ↦ liftM ((Mixed R₁ R₂ K).query (.inr (.inl t)))
+  ⟨fun t ↦ liftM ((Mixed R₁ R₂ K).query (.inr (.inl t)))⟩
 
 def signingOracleM (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (sk : SK) :
     QueryImpl (Req →ₒ Resp) (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp (Mixed R₁ R₂ K))) :=
-  QueryImpl.withLogging fun r ↦ simulateQ hashM (S.sign sk r)
+  QueryImpl.withLogging ⟨fun r ↦ simulateQ hashM (S.sign sk r)⟩
 
 noncomputable def mixedGame (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)
     (main : PK → OracleComp (Mixed R₁ R₂ K + (Req →ₒ Resp)) F) :
@@ -223,29 +223,29 @@ abbrev toK : QueryImpl (Mixed R₁ R₂ K) (OracleComp KRom) := mixedToWide (wid
 
 /-- The two hashes as hash queries of the transfer's honest parts. -/
 def hashO (len : K → ℕ) (rd : K → List UInt8 → R₂) :
-    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KHon)
+    QueryImpl (TwoHashSpec R₁ R₂ K) (OracleComp KHon) := ⟨fun
   | .inl m => keccakRead e₁ <$>
       (liftM (KHon.query (.inr (.inl m))) : OracleComp KHon (List RateBytes))
   | .inr (m, k) => shakeRead len rd k <$>
       (liftM (KHon.query (.inr (.inr (m, (len k - 1) / 136)))) :
-        OracleComp KHon (List RateBytes))
+        OracleComp KHon (List RateBytes))⟩
 
 /-- The transfer's oracles among the mixed ones. -/
-def ofK : QueryImpl KRom (OracleComp (Mixed R₁ R₂ K))
+def ofK : QueryImpl KRom (OracleComp (Mixed R₁ R₂ K)) := ⟨fun
   | .inl n => liftM ((Mixed R₁ R₂ K).query (.inl n))
-  | .inr m => liftM ((Mixed R₁ R₂ K).query (.inr (.inr m)))
+  | .inr m => liftM ((Mixed R₁ R₂ K).query (.inr (.inr m)))⟩
 
-def ofKS : QueryImpl KRom (OracleComp (Mixed R₁ R₂ K + (Req →ₒ Resp)))
+def ofKS : QueryImpl KRom (OracleComp (Mixed R₁ R₂ K + (Req →ₒ Resp))) := ⟨fun
   | .inl n => liftM ((Mixed R₁ R₂ K + (Req →ₒ Resp)).query (.inl (.inl n)))
-  | .inr m => liftM ((Mixed R₁ R₂ K + (Req →ₒ Resp)).query (.inl (.inr (.inr m))))
+  | .inr m => liftM ((Mixed R₁ R₂ K + (Req →ₒ Resp)).query (.inl (.inr (.inr m))))⟩
 
 /-- The RPM adversary's oracles from the mixed ones, the simulator answering `π` and `π⁻¹`. -/
 noncomputable def simAdvM :
     QueryImpl (KSpecB + (Req →ₒ Resp))
-      (StateT (SimState RateBytes KRest KCap) (OracleComp (Mixed R₁ R₂ K + (Req →ₒ Resp))))
+      (StateT (SimState RateBytes KRest KCap) (OracleComp (Mixed R₁ R₂ K + (Req →ₒ Resp)))) := ⟨fun
   | .inl t => StateT.mk fun σ ↦ simulateQ ofKS ((idealImpl xofPadding t).run σ)
   | .inr r => StateT.mk fun σ ↦ (fun u ↦ (u, σ)) <$>
-      (liftM ((Mixed R₁ R₂ K + (Req →ₒ Resp)).query (.inr r)) : OracleComp _ Resp)
+      (liftM ((Mixed R₁ R₂ K + (Req →ₒ Resp)).query (.inr r)) : OracleComp _ Resp)⟩
 
 /-- The mixed adversary of an RPM adversary: its permutation queries answered by the simulator. -/
 noncomputable def mixedAdv (main : PK → OracleComp (KSpecB + (Req →ₒ Resp)) F) (pk : PK) :
@@ -257,7 +257,7 @@ theorem simulateQ_toK_ofK {β : Type} (X : OracleComp KRom β) :
   rw [← QueryImpl.simulateQ_compose]
   conv_rhs => rw [← simulateQ_id' X]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with n | m
   · simp [ofK, mixedToWide]
   · simp [ofK, mixedToWide, hq_eq]
@@ -268,7 +268,7 @@ theorem simulateQ_hashKB (len : K → ℕ) (rd : K → List UInt8 → R₂) {β 
       liftH (E := KRest) (C := KCap) (simulateQ (hashO e₁ len rd) X) := by
   rw [liftH, ← QueryImpl.simulateQ_compose]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with m | ⟨m, k⟩
   · simp [hashKB, hashO, hEmbed]
   · simp [hashKB, hashO, hEmbed]
@@ -332,7 +332,7 @@ theorem simulateQ_toK_hashM {β : Type} (X : OracleComp (TwoHashSpec R₁ R₂ K
       romH xofPadding (simulateQ (hashO e₁ R.len R.rd) X) := by
   rw [romH, ← QueryImpl.simulateQ_compose, ← QueryImpl.simulateQ_compose]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   simp only [QueryImpl.apply_compose, hashM, simulateQ_spec_query]
   exact toK_hashM_eq e₁ R t
 
@@ -431,7 +431,7 @@ theorem liftH_liftM {β : Type} (p : ProbComp β) :
     liftH (E := KRest) (C := KCap) (liftM p : OracleComp KHon β) =
       (liftM p : OracleComp KSpecB β) := by
   change simulateQ hEmbed (OracleComp.liftComp p _) = OracleComp.liftComp p _
-  rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply hEmbed (fun n ↦ hEmbed (.inl n))
+  rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply hEmbed ⟨fun n ↦ hEmbed (.inl n)⟩
     (fun _ ↦ rfl), OracleComp.liftComp_def]
   rfl
 
@@ -439,7 +439,7 @@ theorem romH_liftM {β : Type} (p : ProbComp β) :
     romH xofPadding (liftM p : OracleComp KHon β) = (liftM p : OracleComp KRom β) := by
   change simulateQ (outsImpl xofPadding) (OracleComp.liftComp p _) = OracleComp.liftComp p _
   rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply (outsImpl xofPadding)
-    (fun n ↦ outsImpl xofPadding (.inl n)) (fun _ ↦ rfl), OracleComp.liftComp_def]
+    ⟨fun n ↦ outsImpl xofPadding (.inl n)⟩ (fun _ ↦ rfl), OracleComp.liftComp_def]
   rfl
 
 theorem rpmGameB_eq (len : K → ℕ) (rd : K → List UInt8 → R₂)
@@ -458,7 +458,7 @@ theorem simulateQ_toK_liftM_probComp {β : Type} (p : ProbComp β) :
     simulateQ (toK e₁ R) (liftM p : OracleComp (Mixed R₁ R₂ K) β) =
       (liftM p : OracleComp KRom β) := by
   change simulateQ (toK e₁ R) (OracleComp.liftComp p _) = OracleComp.liftComp p _
-  rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply (toK e₁ R) (fun n ↦ toK e₁ R (.inl n))
+  rw [QueryImpl.simulateQ_liftComp_left_eq_of_apply (toK e₁ R) ⟨fun n ↦ toK e₁ R (.inl n)⟩
     (fun _ ↦ rfl), OracleComp.liftComp_def]
   rfl
 
@@ -502,12 +502,12 @@ noncomputable abbrev toN : QueryImpl (Mixed R₁ R₂ K) (StateT (Priv (List UIn
 /-- The mixed adversary's oracles read in the two-oracle model, its signing requests forwarded. -/
 noncomputable def toNS : QueryImpl (Mixed R₁ R₂ K + (Req →ₒ Resp))
     (StateT (Priv (List UInt8) (List UInt8) ExtBytes 136 nb n₂)
-      (OracleComp (World R₁ R₂ + (Req →ₒ Resp))))
+      (OracleComp (World R₁ R₂ + (Req →ₒ Resp)))) := ⟨fun
   | .inl t => StateT.mk fun c ↦
-      simulateQ (fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u)) :
+      simulateQ (⟨fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u))⟩ :
         QueryImpl (World R₁ R₂) (OracleComp (World R₁ R₂ + (Req →ₒ Resp)))) ((toN e₁ R t).run c)
   | .inr r => StateT.mk fun c ↦ (fun u ↦ (u, c)) <$>
-      (liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inr r)) : OracleComp _ Resp)
+      (liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inr r)) : OracleComp _ Resp)⟩
 
 /-- The ROM adversary of an RPM adversary: the simulator answers its permutation queries, and the
 two random oracles answer the simulator's block queries. -/
@@ -521,14 +521,12 @@ theorem run_toN_hashM {β : Type} (X : OracleComp (TwoHashSpec R₁ R₂ K) β)
   induction X using OracleComp.inductionOn generalizing c with
   | pure a => simp
   | query_bind t k ih =>
+    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
+      id_map, StateT.run_bind, ih]
     rcases t with m | ⟨m, k'⟩
-    · simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-        id_map, StateT.run_bind, hashM, hashW, mixedToNarrow, StateT.run_mk,
-        bind_map_left, ih, map_bind]
+    · simp only [hashM, hashW, mixedToNarrow, map_bind]
       rfl
-    · simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
-        id_map, StateT.run_bind, hashM, hashW, mixedToNarrow, StateT.run_mk,
-        bind_map_left, ih, map_bind]
+    · simp only [hashM, hashW, mixedToNarrow, bind_map_left, map_bind]
       rfl
 
 theorem run_toN_liftM_probComp {β : Type} (p : ProbComp β)
@@ -545,8 +543,8 @@ theorem run_toN_liftM_probComp {β : Type} (p : ProbComp β)
     change (simulateQ (toN e₁ R) (liftM ((Mixed R₁ R₂ K).query (.inl n)) >>= fun u ↦
       OracleComp.liftComp (k u) _)).run c = (·, c) <$> (liftM ((World R₁ R₂).query (.inl n)) >>=
         fun u ↦ OracleComp.liftComp (k u) _)
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mixedToNarrow, StateT.run_mk,
-      bind_map_left, ih, map_bind]
+    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, ih]
+    simp only [mixedToNarrow, StateT.run_mk, bind_map_left, map_bind]
     rfl
 
 theorem toN_middle (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (sk : SK) {α : Type}
@@ -562,16 +560,16 @@ theorem toN_middle (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (
   refine simulateQ_state_writer_comm' _ _ _ _ (fun t s ↦ ?_) oa c
   rcases t with t | r
   · have h1 : (toNS (Req := Req) (Resp := Resp) e₁ R (.inl t)).run s =
-        simulateQ (fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u)) :
+        simulateQ (⟨fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u))⟩ :
           QueryImpl (World R₁ R₂) (OracleComp (World R₁ R₂ + (Req →ₒ Resp))))
             ((toN e₁ R t).run s) := rfl
     have h5 : (QueryImpl.ofLift (World R₁ R₂)
         (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp (World R₁ R₂))) + signingOracle R.cut S sk) ∘ₛ
-          (fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u)) :
+          (⟨fun u ↦ liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u))⟩ :
             QueryImpl (World R₁ R₂) (OracleComp (World R₁ R₂ + (Req →ₒ Resp)))) =
         QueryImpl.ofLift (World R₁ R₂)
           (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp (World R₁ R₂))) := by
-      funext u
+      refine QueryImpl.ext fun u => ?_
       simp only [QueryImpl.apply_compose, simulateQ_spec_query]
       rfl
     have h2 : ((QueryImpl.ofLift (Mixed R₁ R₂ K)
@@ -781,10 +779,10 @@ theorem rpm_le_romB (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)
 /-! ## The RPM game with the hash oracle, on lanes -/
 
 /-- The adversary's oracles read on byte states (`relabel`), its signing requests as they are. -/
-def relabelS : QueryImpl (KSpecH + (Req →ₒ Resp)) (OracleComp (KSpecB + (Req →ₒ Resp)))
-  | .inl t => simulateQ (fun u ↦ liftM ((KSpecB + (Req →ₒ Resp)).query (.inl u)) :
+def relabelS : QueryImpl (KSpecH + (Req →ₒ Resp)) (OracleComp (KSpecB + (Req →ₒ Resp))) := ⟨fun
+  | .inl t => simulateQ (⟨fun u ↦ liftM ((KSpecB + (Req →ₒ Resp)).query (.inl u))⟩ :
       QueryImpl KSpecB (OracleComp (KSpecB + (Req →ₒ Resp)))) (relabel t)
-  | .inr r => liftM ((KSpecB + (Req →ₒ Resp)).query (.inr r))
+  | .inr r => liftM ((KSpecB + (Req →ₒ Resp)).query (.inr r))⟩
 
 theorem simulateQ_writer_run_comm {ι ι₁ ι₂ ι₃ : Type} {spec : OracleSpec ι}
     {spec₁ : OracleSpec ι₁} {spec₂ : OracleSpec ι₂} {spec₃ : OracleSpec ι₃} {L α : Type}
@@ -804,7 +802,7 @@ theorem simulateQ_relabel_hashK (len : K → ℕ) (rd : K → List UInt8 → R�
     simulateQ relabel (simulateQ (hashKH e₁ len rd) X) = simulateQ (hashKB e₁ len rd) X := by
   rw [← QueryImpl.simulateQ_compose]
   congr 1
-  funext t
+  refine QueryImpl.ext fun t => ?_
   rcases t with m | ⟨m, k⟩
   · simp only [QueryImpl.apply_compose, hashKH, hashKB, relabel, simulateQ_map,
       simulateQ_spec_query, Functor.map_map]
@@ -834,10 +832,10 @@ theorem rpmGame_relabel (len : K → ℕ) (rd : K → List UInt8 → R₂)
             (·, ∅) <$> (liftM (KSpecH.query t) : OracleComp KSpecH _) := rfl
       have h5 : (QueryImpl.ofLift KSpecB (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp KSpecB)) +
           signingOracleKB e₁ len rd S sk) ∘ₛ
-            (fun u ↦ liftM ((KSpecB + (Req →ₒ Resp)).query (.inl u)) :
+            (⟨fun u ↦ liftM ((KSpecB + (Req →ₒ Resp)).query (.inl u))⟩ :
               QueryImpl KSpecB (OracleComp (KSpecB + (Req →ₒ Resp)))) =
           QueryImpl.ofLift KSpecB (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp KSpecB)) := by
-        funext u
+        refine QueryImpl.ext fun u => ?_
         simp only [QueryImpl.apply_compose, simulateQ_spec_query]
         rfl
       rw [h2, simulateQ_map, simulateQ_spec_query, relabelS, ← QueryImpl.simulateQ_compose, h5,

@@ -103,7 +103,7 @@ section LazyPerm
 variable [Fintype S] [DecidableEq S] [SampleableType S]
 
 /-- A lazily sampled random function in both directions: a fresh answer may repeat a used point. -/
-noncomputable def lazyFun : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp)
+noncomputable def lazyFun : QueryImpl (permutationOracleSpec S) (StateT (PermutationEdges S) ProbComp) := ⟨fun
   | .forward x => StateT.mk fun A =>
       match forwardLookup A x with
       | some y => pure (y, A)
@@ -111,7 +111,7 @@ noncomputable def lazyFun : QueryImpl (permutationOracleSpec S) (StateT (Permuta
   | .inverse y => StateT.mk fun A =>
       match inverseLookup A y with
       | some x => pure (x, A)
-      | none => (fun x ↦ (x, (x, y) :: A)) <$> ($ᵗ S)
+      | none => (fun x ↦ (x, (x, y) :: A)) <$> ($ᵗ S)⟩
 
 end LazyPerm
 

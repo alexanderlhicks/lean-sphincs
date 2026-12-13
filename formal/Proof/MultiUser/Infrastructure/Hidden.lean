@@ -45,7 +45,7 @@ def State.init (s : σ) : State κ R σ := ⟨s, fun _ => none, false, 0⟩
 /-- The other oracles act on their own state. -/
 def liftBase (impl : QueryImpl spec (StateT σ ProbComp)) :
     QueryImpl spec (StateT (State κ R σ) ProbComp) :=
-  fun t => StateT.mk fun s => (fun z => (z.1, { s with base := z.2 })) <$> (impl t).run s.base
+  ⟨fun t => StateT.mk fun s => (fun z => (z.1, { s with base := z.2 })) <$> (impl t).run s.base⟩
 
 /-- Reveal a value of the table `table`. -/
 def revealTable [DecidableEq κ] (table : ∀ c, R c) (c : κ) :
@@ -64,9 +64,9 @@ noncomputable def guessTable [∀ c, DecidableEq (R c)] [∀ c, Fintype (R c)] (
 
 /-- The table `table` behind the two queries. -/
 noncomputable def tableImpl [DecidableEq κ] [∀ c, DecidableEq (R c)] [∀ c, Fintype (R c)]
-    (table : ∀ c, R c) : QueryImpl (Access κ R) (StateT (State κ R σ) ProbComp)
+    (table : ∀ c, R c) : QueryImpl (Access κ R) (StateT (State κ R σ) ProbComp) := ⟨fun
   | .inl c => revealTable table c
-  | .inr ⟨c, x⟩ => guessTable table c x
+  | .inr ⟨c, x⟩ => guessTable table c x⟩
 
 /-- Reveal a value of the lazy table: draw it unless it was revealed before. -/
 noncomputable def revealLazy [DecidableEq κ] [∀ c, SampleableType (R c)] (c : κ) :
@@ -88,9 +88,9 @@ noncomputable def guessLazy [∀ c, DecidableEq (R c)] [∀ c, Fintype (R c)] (c
 /-- The table sampled lazily: a value is drawn when it is revealed, and a guess at a coordinate
 that was not revealed is answered `false`. -/
 noncomputable def lazyImpl [DecidableEq κ] [∀ c, DecidableEq (R c)] [∀ c, Fintype (R c)]
-    [∀ c, SampleableType (R c)] : QueryImpl (Access κ R) (StateT (State κ R σ) ProbComp)
+    [∀ c, SampleableType (R c)] : QueryImpl (Access κ R) (StateT (State κ R σ) ProbComp) := ⟨fun
   | .inl c => revealLazy c
-  | .inr ⟨c, x⟩ => guessLazy c x
+  | .inr ⟨c, x⟩ => guessLazy c x⟩
 
 /-- The other oracles and the table `table`. -/
 noncomputable def withTable [DecidableEq κ] [∀ c, DecidableEq (R c)] [∀ c, Fintype (R c)]

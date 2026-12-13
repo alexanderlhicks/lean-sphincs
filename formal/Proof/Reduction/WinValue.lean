@@ -293,7 +293,7 @@ theorem advDet_sign (parameter : PublicParameter) (data : PublicData) (rnd : Det
   unfold advDet
   rw [simulateQ_bind, WriterT.run_bind, simulateQ_spec_query]
   change ((QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-      (fun message => Det.signCostDet parameter data rnd message) message).run >>= _) >>= _ = _
+      ⟨fun message => Det.signCostDet parameter data rnd message⟩ message).run >>= _) >>= _ = _
   rw [QueryImpl.run_withLogging_apply]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun r => ?_
@@ -311,7 +311,7 @@ theorem advRand_sign (parameter : PublicParameter) (data : PublicData)
   unfold advRand
   rw [simulateQ_bind, WriterT.run_bind, simulateQ_spec_query]
   change ((QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp CostSpec)
-      (fun message => signCostSource parameter data message) message).run >>= _) >>= _ = _
+      ⟨fun message => signCostSource parameter data message⟩ message).run >>= _) >>= _ = _
   rw [QueryImpl.run_withLogging_apply]
   simp only [bind_assoc, pure_bind]
   refine bind_congr fun r => ?_
@@ -400,7 +400,7 @@ attribute [local irreducible] ReferenceChoice.search encodingAttemptLimit
 
 omit [ShakeTable] in
 theorem fixedCostP_liftHash {γ : Type} (oa : OracleComp HashSpec γ) :
-    simulateQ (fixedCostP g c) (liftM oa : OracleComp CostSpec γ) = pure (evalWithAnswerFn g oa) := by
+    simulateQ (fixedCostP g c) (liftM oa : OracleComp CostSpec γ) = pure (evalWithAnswerFn ⟨g⟩ oa) := by
   induction oa using OracleComp.inductionOn with
   | pure x => simp
   | query_bind x next ih =>

@@ -54,8 +54,8 @@ theorem fst_run_logged (sk : Seeded.SecretKey) {α : Type} (M : OracleComp (Hash
         rw [← ih answer, map_eq_bind_pure_comp]
         rfl
       · change ((QueryImpl.withLogging (spec := SigningSpec) (m := OracleComp HashWorld)
-            fun request => liftM (Seeded.sign sk request :
-              OracleComp HashesSpec (Option Signature))) message).run >>= _ =
+            ⟨fun request => liftM (Seeded.sign sk request :
+              OracleComp HashesSpec (Option Signature))⟩) message).run >>= _ =
           (liftM (Seeded.sign sk message : OracleComp HashesSpec (Option Signature)) :
             OracleComp HashWorld _) >>= _
         rw [QueryImpl.run_withLogging_apply, bind_assoc]

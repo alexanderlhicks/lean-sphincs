@@ -33,7 +33,7 @@ variable [Params] {N : ℕ}
 
 /-- The queries of the game with revealed keys, answered by the simulator with the lazy table. -/
 noncomputable def lazyGame : QueryImpl (GameSpec N) (StateT (SimState N) ProbComp) :=
-  fun t => simulateQ (lazySim (builder N).graph) (keysImpl t)
+  ⟨fun t => simulateQ (lazySim (builder N).graph) (keysImpl t)⟩
 
 /-- The game with revealed keys under the simulator is the game under `lazyGame`. -/
 theorem simulateQ_lazyGame {α : Type} (X : OracleComp (GameSpec N) α) :

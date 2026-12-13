@@ -267,8 +267,10 @@ theorem prEvent_run'_lazy_mul_card_extensions {α : Type}
           (liftM (unifSpec.query n : ProbComp (Fin (n + 1))) : ProbComp (Fin (n + 1))) >>=
             fun u ↦ pure (u, E) := by
         simp [lazyRandomPermutationOracles]
+      have hperm : ∀ σ : Equiv.Perm KeccakState, permutationImpl σ (Sum.inl n) =
+          liftM (unifSpec.query n : ProbComp (Fin (n + 1))) := fun _ ↦ rfl
       rw [hrun, bind_assoc]
-      simp only [pure_bind, permutationImpl]
+      simp only [pure_bind, hperm]
       rw [prEvent_bind_eq_sum_fintype, Finset.sum_mul]
       simp only [prEvent_bind_eq_sum_fintype]
       rw [Finset.sum_comm]
@@ -279,7 +281,9 @@ theorem prEvent_run'_lazy_mul_card_extensions {α : Type}
           (permutationImpl σ (Sum.inr (.forward x)) >>= fun u ↦
             simulateQ (permutationImpl σ) (k u)) = simulateQ (permutationImpl σ) (k (σ x)) :=
         fun σ ↦ pure_bind _ _
-      simp only [hσ', lazyRandomPermutationOracles, lazyRandomPermutation, StateT.run_mk]
+      have hlazy : lazyRandomPermutationOracles (Sum.inr (.forward x)) =
+          lazyRandomPermutation (.forward x) := rfl
+      simp only [hσ', hlazy, lazyRandomPermutation, StateT.run_mk]
       rcases hE : forwardLookup E x with _ | y
       · simp only [bind_map_left]
         rw [prEvent_bind_eq_sum_fintype]
@@ -304,7 +308,9 @@ theorem prEvent_run'_lazy_mul_card_extensions {α : Type}
           (permutationImpl σ (Sum.inr (.inverse y)) >>= fun u ↦
             simulateQ (permutationImpl σ) (k u)) = simulateQ (permutationImpl σ) (k (σ.symm y)) :=
         fun σ ↦ pure_bind _ _
-      simp only [hσ', lazyRandomPermutationOracles, lazyRandomPermutation, StateT.run_mk]
+      have hlazy : lazyRandomPermutationOracles (Sum.inr (.inverse y)) =
+          lazyRandomPermutation (.inverse y) := rfl
+      simp only [hσ', hlazy, lazyRandomPermutation, StateT.run_mk]
       rcases hE : inverseLookup E y with _ | x
       · simp only [bind_map_left]
         rw [prEvent_bind_eq_sum_fintype]

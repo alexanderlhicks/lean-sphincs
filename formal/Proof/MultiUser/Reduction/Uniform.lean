@@ -66,7 +66,7 @@ theorem simulateQ_impl_wrap (seeds : Fin N → MasterSeed) (labels : Node N → 
     simulateQ (impl D Rng) (simulateQ ((labelling N seeds).wrap labels) Y) =
       simulateQ (labelledImpl (mkTable seeds labels)) Y := by
   rw [simulateQ_comp]
-  refine congrArg (fun h => simulateQ h Y) (funext fun t => ?_)
+  refine congrArg (fun h => simulateQ h Y) (QueryImpl.ext fun t => ?_)
   rcases t with n | x
   · exact simulateQ_spec_query _ _
   · change simulateQ _ ((labelling N seeds).wrapHash labels x) =

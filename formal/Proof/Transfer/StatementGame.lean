@@ -35,7 +35,7 @@ abbrev phase {α : Type} (sign : Req → OracleComp RandomPermutationOracles Res
   (simulateQ
     (QueryImpl.ofLift RandomPermutationOracles
       (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) +
-    QueryImpl.withLogging (spec := Req →ₒ Resp) sign) oa).run
+    QueryImpl.withLogging (spec := Req →ₒ Resp) ⟨sign⟩) oa).run
 
 theorem phase_pure {α : Type} (sign : Req → OracleComp RandomPermutationOracles Resp) (a : α) :
     phase sign (pure a) = pure (a, []) := by

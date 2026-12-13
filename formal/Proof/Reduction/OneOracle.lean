@@ -31,8 +31,8 @@ noncomputable def countedOracle :=
 
 noncomputable def signingOracle [ShakeTable] (sk : Seeded.SecretKey) :
     QueryImpl SigningSpec (WriterT (QueryLog SigningSpec) (OracleComp OracleWorld)) :=
-  QueryImpl.withLogging fun request =>
-    liftM (Seeded.sign sk request : OracleComp HashSpec (Option Signature))
+  QueryImpl.withLogging ⟨fun request =>
+    liftM (Seeded.sign sk request : OracleComp HashSpec (Option Signature))⟩
 
 /-- The game: a uniform seed, key generation, the adversary with the signing oracle, the verification. -/
 noncomputable def gameCore [ShakeTable] (adversary : Adversary) : OracleComp OracleWorld Bool := do

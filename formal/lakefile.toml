@@ -5,7 +5,7 @@ defaultTargets = ["leanSphincs", "Checks", "Tests"]
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "f1e63c780de398fb62206dd5890f27e1ad64e0e6"
+rev = "b07c3a0d63880a48baf6227fed3ac353b5877feb"
 
 # `leanSphincs.lean` imports every module; `AxiomsCheck.lean` checks their axioms and
 # `StatementsCheck.lean` the headline statements, the security definitions and the keys' parameters.

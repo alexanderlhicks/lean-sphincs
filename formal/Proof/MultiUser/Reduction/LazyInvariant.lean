@@ -547,7 +547,7 @@ theorem KInv.trace (h : KInv pk O z) {α : Type} (x : OracleComp SchemeHashSpec 
       ∀ H : HashFun, (∀ x' y', r.2.1.log x' = some y' → H x' = y') →
         r.1 = evalH H x ∧ ∀ input ∈ logH H x, (r.2.1.log input).isSome = true := by
   rw [simulateQ_liftWorld] at hr
-  obtain ⟨hI, hmono, hok⟩ := run_uHash_trace x (fun t => lazyGame (N := N) (.inl t))
+  obtain ⟨hI, hmono, hok⟩ := run_uHash_trace x ⟨fun t => lazyGame (N := N) (.inl t)⟩
     (fun s : SimState N => KInv pk O s ∧ KnownLE z.2.known s.2.known ∧
       ∀ v m t, s.2.known (partC (randNode v m) t) = z.2.known (partC (randNode v m) t))
     (fun s => s.1.log) (fun _ => True)

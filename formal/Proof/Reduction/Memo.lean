@@ -110,14 +110,14 @@ abbrev Record := Message → Option (Option Signature)
 
 def emptyRecord : Record := fun _ => none
 
-noncomputable def memoImpl : QueryImpl AdvSpec (StateT Record (OracleComp AdvSpec))
+noncomputable def memoImpl : QueryImpl AdvSpec (StateT Record (OracleComp AdvSpec)) := ⟨fun
   | .inl t => fun record =>
       (fun answer => (answer, record)) <$> (liftM (AdvSpec.query (.inl t)) : OracleComp AdvSpec _)
   | .inr m => fun record =>
       match record m with
       | some signature => pure (signature, record)
       | none => (fun signature => (signature, Function.update record m (some signature))) <$>
-          (liftM (AdvSpec.query (.inr m)) : OracleComp AdvSpec _)
+          (liftM (AdvSpec.query (.inr m)) : OracleComp AdvSpec _)⟩
 
 noncomputable def memoAdv (adversary : Adversary) : Adversary :=
   ⟨fun publicKey => (simulateQ memoImpl (adversary.main publicKey)).run' emptyRecord⟩

@@ -32,12 +32,12 @@ open scoped Classical in
 /-- The labelled oracle: the input of every node is answered by its label, every other input
 lazily, and the queries to the table by the table. -/
 noncomputable def refImpl (G : Graph κ R ι D Rng) (T : ∀ c, R c) :
-    QueryImpl (World D Rng + Access κ R) (StateT (Eager.Cache D Rng) ProbComp)
+    QueryImpl (World D Rng + Access κ R) (StateT (Eager.Cache D Rng) ProbComp) := ⟨fun
   | .inl (.inl n) => Eager.sampleStep n
   | .inl (.inr x) =>
     if h : ∃ b, G.input T b = x then pure (G.label T h.choose) else Eager.hashStep x
   | .inr (.inl c) => pure (T c)
-  | .inr (.inr ⟨c, v⟩) => pure (decide (T c = v))
+  | .inr (.inr ⟨c, v⟩) => pure (decide (T c = v))⟩
 
 variable (G : Graph κ R ι D Rng) (T : ∀ c, R c)
 

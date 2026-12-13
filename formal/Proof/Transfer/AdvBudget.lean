@@ -249,8 +249,8 @@ theorem toNS_advHashCalls (t : (Mixed R₁ R₂ K).Domain ⊕ Req)
   rcases t with t | r
   · have ht := isWeightBound_mixedToNarrow (wideSplit e₁) R t c
     rw [narrowCalls_eq] at ht
-    show QueryCostAtMost (simulateQ (fun u ↦
-        liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u)) :
+    show QueryCostAtMost (simulateQ (⟨fun u ↦
+        liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u))⟩ :
         QueryImpl (World R₁ R₂) (OracleComp (World R₁ R₂ + (Req →ₒ Resp))))
           ((toN e₁ R t).run c)) advHashCalls (advCallsM (.inl t))
     refine isWeightBound_simulateQ _ hashCalls advHashCalls
@@ -266,8 +266,8 @@ theorem toNS_requestCalls (t : (Mixed R₁ R₂ K).Domain ⊕ Req)
     QueryCostAtMost ((toNS (Req := Req) (Resp := Resp) e₁ R t).run c) requestCalls
       (requestCallsM t) := by
   rcases t with t | r
-  · show QueryCostAtMost (simulateQ (fun u ↦
-        liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u)) :
+  · show QueryCostAtMost (simulateQ (⟨fun u ↦
+        liftM ((World R₁ R₂ + (Req →ₒ Resp)).query (.inl u))⟩ :
         QueryImpl (World R₁ R₂) (OracleComp (World R₁ R₂ + (Req →ₒ Resp))))
           ((toN e₁ R t).run c)) requestCalls 0
     exact isWeightBound_simulateQ _ (fun _ ↦ 0) requestCalls
@@ -335,7 +335,7 @@ theorem forgeryGameWithWin_cost (scheme : SchemeWithWin Seed PK SK Req Resp F)
         (simulateQ
           (QueryImpl.ofLift RandomPermutationOracles
             (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) +
-          QueryImpl.withLogging (spec := Req →ₒ Resp) (scheme.sign keys.2)) (main keys.1)).run
+          QueryImpl.withLogging (spec := Req →ₒ Resp) ⟨scheme.sign keys.2⟩) (main keys.1)).run
       let verified ← scheme.verify keys.1 forgery
       return scheme.winningCondition log forgery && verified) permutationCallCost
         ((q + s * n) + V) := by
@@ -346,7 +346,7 @@ theorem forgeryGameWithWin_cost (scheme : SchemeWithWin Seed PK SK Req Resp F)
     have hphase := isWeightBound_run_simulateQ_writer
       (QueryImpl.ofLift RandomPermutationOracles
         (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) +
-        QueryImpl.withLogging (spec := Req →ₒ Resp) (scheme.sign sk))
+        QueryImpl.withLogging (spec := Req →ₒ Resp) ⟨scheme.sign sk⟩)
       (fun t ↦ ownCalls t + s * signingRequests t) permutationCallCost
       (fun t ↦ by
         rcases t with t | r

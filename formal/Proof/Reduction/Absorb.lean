@@ -39,7 +39,7 @@ theorem tableOf_fn (gs : STab) {input : HashInput} (h : IsShort input) :
 /-- A handler that runs a program of the one-oracle world and keeps the state. -/
 def keepImpl {ι : Type} {S : OracleSpec ι} (σ : Type) (I : QueryImpl S (OracleComp OracleWorld)) :
     QueryImpl S (StateT σ (OracleComp OracleWorld)) :=
-  fun t => StateT.mk fun s => (fun a => (a, s)) <$> I t
+  ⟨fun t => StateT.mk fun s => (fun a => (a, s)) <$> I t⟩
 
 theorem run_simulateQ_keep {ι : Type} {S : OracleSpec ι} {σ α : Type}
     (I : QueryImpl S (OracleComp OracleWorld)) (x : OracleComp S α) (st : σ) :
@@ -57,8 +57,8 @@ theorem run_absorbW_liftProb {α : Type} (gs : STab) (p : ProbComp α) (st : Que
     (simulateQ (absorbW IsShort gs) (liftM p : OracleComp HashWorld α)).run st =
       (fun a => (a, st)) <$> (liftM p : OracleComp OracleWorld α) := by
   rw [QueryImpl.simulateQ_liftM_eq_of_query (absorbW IsShort gs)
-    (keepImpl (QueryCache ShakeSpec) (fun t => (liftM (OracleWorld.query (.inl t)) :
-      OracleComp OracleWorld (unifSpec.Range t))))
+    (keepImpl (QueryCache ShakeSpec) ⟨fun t => (liftM (OracleWorld.query (.inl t)) :
+      OracleComp OracleWorld (unifSpec.Range t))⟩)
     (fun t => by
       change simulateQ (absorbW IsShort gs) (liftM (HashWorld.query (.inl t))) = _
       rw [simulateQ_spec_query]
@@ -70,8 +70,8 @@ theorem run_absorbW_liftHash {α : Type} (gs : STab) (x : OracleComp HashSpec α
     (simulateQ (absorbW IsShort gs) (liftM x : OracleComp HashWorld α)).run st =
       (fun a => (a, st)) <$> (liftM x : OracleComp OracleWorld α) := by
   rw [QueryImpl.simulateQ_liftM_eq_of_query (absorbW IsShort gs)
-    (keepImpl (QueryCache ShakeSpec) (fun t => (liftM (OracleWorld.query (.inr t)) :
-      OracleComp OracleWorld (HashSpec.Range t))))
+    (keepImpl (QueryCache ShakeSpec) ⟨fun t => (liftM (OracleWorld.query (.inr t)) :
+      OracleComp OracleWorld (HashSpec.Range t))⟩)
     (fun t => by
       change simulateQ (absorbW IsShort gs) (liftM (HashWorld.query (.inr (.inl t)))) = _
       rw [simulateQ_spec_query]
@@ -81,9 +81,9 @@ theorem run_absorbW_liftHash {α : Type} (gs : STab) (x : OracleComp HashSpec α
 /-! ### The honest parties -/
 
 noncomputable def absorbH (gs : STab) :
-    QueryImpl HashesSpec (StateT (QueryCache ShakeSpec) (OracleComp OracleWorld))
+    QueryImpl HashesSpec (StateT (QueryCache ShakeSpec) (OracleComp OracleWorld)) := ⟨fun
   | .inl input => forwardW (.inr input)
-  | .inr input => absorbShake IsShort gs input
+  | .inr input => absorbShake IsShort gs input⟩
 
 theorem simulateQ_absorbW_liftHashes {α : Type} (gs : STab) (x : OracleComp HashesSpec α) :
     simulateQ (absorbW IsShort gs) (liftM x : OracleComp HashWorld α) = simulateQ (absorbH gs) x :=
@@ -167,10 +167,10 @@ theorem run_absorbW_sign (gs : STab) (sk : Seeded.SecretKey) (message : Message)
 
 /-- The adversary's queries in the one-oracle world: SHAKE256 queries absorbed, the others forwarded. -/
 noncomputable def absorbAdv (gs : STab) :
-    QueryImpl (HashWorld + SigningSpec) (StateT (QueryCache ShakeSpec) (OracleComp AdvSpec))
+    QueryImpl (HashWorld + SigningSpec) (StateT (QueryCache ShakeSpec) (OracleComp AdvSpec)) := ⟨fun
   | .inl t => fun st => liftWorld ((absorbW IsShort gs t).run st)
   | .inr message => fun st =>
-      (fun answer => (answer, st)) <$> (liftM (AdvSpec.query (.inr message)) : OracleComp AdvSpec _)
+      (fun answer => (answer, st)) <$> (liftM (AdvSpec.query (.inr message)) : OracleComp AdvSpec _)⟩
 
 /-- The adversary as an adversary of the one-oracle world, which answers its own SHAKE256 queries. -/
 noncomputable def absorb (gs : STab) (adversary : Game.Adversary) : Adversary :=

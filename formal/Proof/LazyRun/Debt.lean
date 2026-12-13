@@ -90,7 +90,7 @@ theorem unparsedStep_plain (model : HiddenRows.Model D R A ι) (bytes : D) (know
 
 /-- The comparison step with a fixed hidden table: a row query at an unexposed coordinate records its guess. -/
 noncomputable def fixedStep (model : HiddenRows.Model D R A ι) (table : ι → Digest) :
-    QueryImpl (HiddenRows.SourceSpec D R ι) (StateT (DebtState D R ι) ProbComp)
+    QueryImpl (HiddenRows.SourceSpec D R ι) (StateT (DebtState D R ι) ProbComp) := ⟨fun
   | .inl draw => fun state => (fun value => (value, state)) <$> (liftM (unifSpec.query draw) : ProbComp _)
   | .inr (.inr coordinate) => fun state =>
       pure (table coordinate, state.expose coordinate (table coordinate))
@@ -103,7 +103,7 @@ noncomputable def fixedStep (model : HiddenRows.Model D R A ι) (table : ι → 
             if query.2 = canonical then
               pure (model.combine query.1 (table (model.outgoing query.1)),
                 state.expose (model.outgoing query.1) (table (model.outgoing query.1)))
-            else readOutside bytes state
+            else readOutside bytes state⟩
 
 noncomputable def fixedRun {α : Type} (model : HiddenRows.Model D R A ι) (table : ι → Digest)
     (computation : OracleComp (HiddenRows.SourceSpec D R ι) α) (state : DebtState D R ι) :
@@ -529,7 +529,7 @@ noncomputable def sampleCoordinate (coordinate : ι) (state : DebtState D R ι) 
 
 /-- The comparison with lazily sampled reveals; guesses are recorded and never checked. -/
 noncomputable def lazyStep (model : HiddenRows.Model D R A ι) :
-    QueryImpl (HiddenRows.SourceSpec D R ι) (StateT (DebtState D R ι) ProbComp)
+    QueryImpl (HiddenRows.SourceSpec D R ι) (StateT (DebtState D R ι) ProbComp) := ⟨fun
   | .inl draw => fun state => (fun value => (value, state)) <$> (liftM (unifSpec.query draw) : ProbComp _)
   | .inr (.inr coordinate) => fun state => sampleCoordinate coordinate state
   | .inr (.inl bytes) => fun state =>
@@ -541,7 +541,7 @@ noncomputable def lazyStep (model : HiddenRows.Model D R A ι) :
             if query.2 = canonical then
               (fun result => (model.combine query.1 result.1, result.2)) <$>
                 sampleCoordinate (model.outgoing query.1) state
-            else readOutside bytes state
+            else readOutside bytes state⟩
 
 noncomputable def lazyRun {α : Type} (model : HiddenRows.Model D R A ι)
     (computation : OracleComp (HiddenRows.SourceSpec D R ι) α) (state : DebtState D R ι) :

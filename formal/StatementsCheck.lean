@@ -313,18 +313,20 @@ info: def leanSphincs.Model.lazyRandomPermutation : {S : Type} →
       [SampleableType S] →
         QueryImpl (leanSphincs.Model.permutationOracleSpec S)
           (StateT (leanSphincs.Model.PermutationEdges S) ProbComp) :=
-fun {S} [DecidableEq S] [Fintype S] [SampleableType S] x =>
-  match x with
-  | leanSphincs.Model.PermutationQuery.forward x =>
-    StateT.mk fun E =>
-      match leanSphincs.Model.forwardLookup E x with
-      | some y => pure (y, E)
-      | none => (fun y => (y, (x, y) :: E)) <$> leanSphincs.Model.uniformAvoiding (List.map Prod.snd E)
-  | leanSphincs.Model.PermutationQuery.inverse y =>
-    StateT.mk fun E =>
-      match leanSphincs.Model.inverseLookup E y with
-      | some x => pure (x, E)
-      | none => (fun x => (x, (x, y) :: E)) <$> leanSphincs.Model.uniformAvoiding (List.map Prod.fst E)
+fun {S} [DecidableEq S] [Fintype S] [SampleableType S] =>
+  {
+    toFun := fun x =>
+      match x with
+      | leanSphincs.Model.PermutationQuery.forward x =>
+        StateT.mk fun E =>
+          match leanSphincs.Model.forwardLookup E x with
+          | some y => pure (y, E)
+          | none => (fun y => (y, (x, y) :: E)) <$> leanSphincs.Model.uniformAvoiding (List.map Prod.snd E)
+      | leanSphincs.Model.PermutationQuery.inverse y =>
+        StateT.mk fun E =>
+          match leanSphincs.Model.inverseLookup E y with
+          | some x => pure (x, E)
+          | none => (fun x => (x, (x, y) :: E)) <$> leanSphincs.Model.uniformAvoiding (List.map Prod.fst E) }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.lazyRandomPermutation
@@ -366,10 +368,11 @@ fun x => liftM (OracleSpec.query (Sum.inr (leanSphincs.Model.PermutationQuery.fo
 /--
 info: def leanSphincs.Model.lazyRandomPermutationOracles : QueryImpl leanSphincs.Model.RandomPermutationOracles
   (StateT (leanSphincs.Model.PermutationEdges leanSphincs.Model.KeccakState) ProbComp) :=
-fun x =>
-  match x with
-  | Sum.inl n => liftM (liftM (OracleSpec.query n))
-  | Sum.inr q => leanSphincs.Model.lazyRandomPermutation q
+{
+  toFun := fun x =>
+    match x with
+    | Sum.inl n => liftM (liftM (OracleSpec.query n))
+    | Sum.inr q => leanSphincs.Model.lazyRandomPermutation q }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.lazyRandomPermutationOracles
@@ -385,11 +388,13 @@ fun {α} game => (simulateQ leanSphincs.Model.lazyRandomPermutationOracles game)
 /--
 info: def leanSphincs.Model.permutationImpl : Equiv.Perm leanSphincs.Model.KeccakState →
   QueryImpl leanSphincs.Model.RandomPermutationOracles ProbComp :=
-fun σ x =>
-  match x with
-  | Sum.inl n => liftM (liftM (OracleSpec.query n))
-  | Sum.inr (leanSphincs.Model.PermutationQuery.forward x) => pure (σ x)
-  | Sum.inr (leanSphincs.Model.PermutationQuery.inverse y) => pure ((Equiv.symm σ) y)
+fun σ =>
+  {
+    toFun := fun x =>
+      match x with
+      | Sum.inl n => liftM (liftM (OracleSpec.query n))
+      | Sum.inr (leanSphincs.Model.PermutationQuery.forward x) => pure (σ x)
+      | Sum.inr (leanSphincs.Model.PermutationQuery.inverse y) => pure ((Equiv.symm σ) y) }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.permutationImpl
@@ -539,27 +544,29 @@ info: def leanSphincs.Model.countedOracles : {Seed PublicKey SecretKey Message S
           (StateT
             ((leanSphincs.Model.SigningOracle numUsers Message Signature).QueryLog × leanSphincs.Model.QueryCounts)
             (OracleComp leanSphincs.Model.RandomPermutationOracles)) :=
-fun {Seed PublicKey SecretKey Message Signature} {numUsers} scheme secretKeys x =>
-  match x with
-  | Sum.inl t => do
-    modify fun state =>
-        (state.1,
-          state.2 +
-            leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.direct
-              (leanSphincs.Model.permutationCallCost t))
-    liftM (OracleSpec.query t)
-  | Sum.inr (user, message) => do
-    let __x ←
-      liftM
-          (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
-            (scheme.sign (secretKeys user) message))
-    match __x with
-      | (answer, calls) => do
+fun {Seed PublicKey SecretKey Message Signature} {numUsers} scheme secretKeys =>
+  {
+    toFun := fun x =>
+      match x with
+      | Sum.inl t => do
         modify fun state =>
-            (state.1 ++ [⟨(user, message), answer⟩],
-              state.2 + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.sign 1 +
-                leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signer calls)
-        pure answer
+            (state.1,
+              state.2 +
+                leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.direct
+                  (leanSphincs.Model.permutationCallCost t))
+        liftM (OracleSpec.query t)
+      | Sum.inr (user, message) => do
+        let __x ←
+          liftM
+              (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
+                (scheme.sign (secretKeys user) message))
+        match __x with
+          | (answer, calls) => do
+            modify fun state =>
+                (state.1 ++ [⟨(user, message), answer⟩],
+                  state.2 + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.sign 1 +
+                    leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signer calls)
+            pure answer }
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.countedOracles
@@ -758,7 +765,7 @@ fun {Seed PublicKey SecretKey Message Signature} scheme adversary => do
         simulateQ
             (QueryImpl.ofLift leanSphincs.Model.RandomPermutationOracles
                 (OracleComp leanSphincs.Model.RandomPermutationOracles) +
-              scheme.sign secretKey)
+              { toFun := scheme.sign secretKey })
             (adversary publicKey)
       leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost (scheme.sign secretKey message)
 -/

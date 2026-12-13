@@ -24,7 +24,7 @@ variable (e₁ : DigestBytes ≃ R₁) (len : K → ℕ) (rd : K → List UInt8 
 def loggedSigningOracleWithHash (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F) (sk : SK) :
     QueryImpl (Req →ₒ Resp)
       (WriterT (QueryLog (Req →ₒ Resp)) (OracleComp RandomPermutationOracles)) :=
-  QueryImpl.withLogging fun r ↦ simulateQ (twoHashOverPermutation e₁ len rd) (S.sign sk r)
+  QueryImpl.withLogging ⟨fun r ↦ simulateQ (twoHashOverPermutation e₁ len rd) (S.sign sk r)⟩
 
 /-- The game in the random-permutation model, the two hashes computed over the permutation. -/
 noncomputable def forgeryGameWithHash (S : SchemeWithTwoHashes R₁ R₂ K Seed PK SK Req Resp F)

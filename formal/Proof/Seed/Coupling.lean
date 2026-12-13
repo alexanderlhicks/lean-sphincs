@@ -179,7 +179,7 @@ theorem simulateQ_countHashQueries {α : Type} (computation : OracleComp OracleW
     simulateQ romImpl (countHashQueries computation) = (simulateQ countedOracle computation).run := by
   rw [countHashQueries, QueryCap.simulate_withCost]
   congr 2
-  funext input
+  refine QueryImpl.ext fun input => ?_
   cases input <;> simp only [countedOracle, QueryImpl.withAddCost_apply] <;> rfl
 
 theorem countHashQueries_query_bind {α : Type} (input : OracleWorld.Domain)

@@ -1,0 +1,105 @@
+# Single-key quantum strong unforgeability
+
+[Statements/QuantumSecurity.lean](Statements/QuantumSecurity.lean) proves the following bounds
+for the [typed QROM game](Proof/Quantum/Game.lean). At the common direct query budget
+`qromRefinedQueryCap = ⌊1.278 · 2^70⌋ = 1508796091276851645775`, both profiles are below
+half success. The last column gives the larger budget certified separately for each profile.
+
+| Profile | Signing limit | Success at the common budget | Direct queries with success < 1/2 |
+|---|---:|---:|---:|
+| Standard | 340,000 | < 0.499371 | 1510010794081934257364 |
+| Automated | 32,610,000 | < 0.498640 | 1511416048067782716628 |
+
+The public theorems are in namespace `leanSphincs`. Each row of this table applies to both profiles.
+
+| Standard theorem | Automated theorem | Conclusion |
+|---|---|---|
+| `qrom_standardUsers_lt_half` | `qrom_automatedUsers_lt_half` | < 1/2 at ⌊1.26 · 2^70⌋ |
+| `qrom_standardUsers_refined_lt_half` | `qrom_automatedUsers_refined_lt_half` | < 1/2 at the common budget |
+| `qrom_standardUsers_refined_bound` | `qrom_automatedUsers_refined_bound` | Explicit fractions at the common budget |
+| `qrom_standardUsers_profile_lt_half` | `qrom_automatedUsers_profile_lt_half` | < 1/2 at the individual budgets |
+
+## What the game measures
+
+Key generation samples a uniform master seed. The signer, verifier and adversary share two independent
+ideal random functions for Keccak-256 and SHAKE256. A direct call can be classical or a coherent XOR
+query in superposition over both tags. The theorem quantifies over every finite byte window and
+finite private memory. Local instruments may have missing probability mass. Signing requests are
+classical and adaptive, and the adversary retains quantum memory between requests.
+
+The hypothesis `∀ pk, (a.main pk).Within q s` bounds direct calls and signing requests on every
+program path. Here `s` can be any finite bound. A win requires a transcript within the profile's
+signing limit, successful verification and a pair absent from prior replies. This includes a different
+valid signature on a previously signed message. The direct query budget excludes honest parties'
+work. The result concerns one key and the typed signer and verifier. Concrete hash implementations,
+a shared ideal permutation, coherent signing access and multi-user security lie outside this theorem.
+
+## Proof map
+
+Start with [Hops/Certified](Proof/Quantum/Hops/Certified.lean) for the general bounds
+`QuantumProof.standard_advantage_le` and `QuantumProof.automated_advantage_le` for every positive
+query budget and every block schedule parameter `k`. [Hops/Assembly](Proof/Quantum/Hops/Assembly.lean)
+constructs the reduction in `security_chain`. The public theorems discharge its internal hypotheses.
+
+1. The compiler equates the lazy shared-cache game with a finite quantum execution.
+   The secret-service comparison disconnects the hidden seed and costs at most
+   `2q/2^128` in square-root success probability.
+2. [The exchange proof](Proof/Quantum/Hops/Compare.lean) uses a fresh randomizer start for
+   each new message. It permits coherent access to a cell before and after signing.
+   [Amortization](Proof/Quantum/Hops/Amortize.lean) retires a message's cells at its first
+   request. Total charged occupancy is at most `q`. Cauchy–Schwarz gives a probability cost
+   `√(2NqL/D)` over `N` signing slots of width `L`.
+3. [Graph recovery](Proof/Quantum/Plant/Recover.lean) and the coordinate factorization derive
+   the distribution of the planted tables. The [digest walk](Proof/Quantum/Plant/Landing.lean)
+   handles wraparound. Matching gives the same optional signing replies, including exhausted
+   WOTS+C searches after a FORS landing.
+4. [Terminal rejection](Proof/Quantum/Terminal/Reject.lean) derives the opening from the
+   actual verifier on each allowed table. Every accepting candidate is a replay. The
+   [structural comparison](Proof/Quantum/Hops/Structural.lean) uses this same reference to
+   bound each query and rule out fresh wins. The [ledger](Proof/Quantum/Hops/Ledger.lean)
+   averages over disclosure histories using the certified FORS load bounds.
+
+## Reproducing the numbers
+
+[Bound.lean](Proof/Quantum/Bound.lean) defines the formula. Write `D = 2^144`, and let `τ` bound
+the probability that some kept instance has load at least eight. For a good history with coverage
+`G` and subtree height `r`, the squared chord per rank is bounded by
+`max(6, 2G) / (D (1 − 2^r · 7^16 / 2^188)^2)`. The profile coefficient `c` bounds the good-history
+average after removing the factor `1/D`. Thus the distance convention is `√(c/D)`. The factor
+of four from the hidden override is already included in the structural six.
+
+| Profile | N | L | τ | c | overflow |
+|---|---:|---:|---:|---:|---:|
+| Standard | 340000 | 8192 | 23953/10000000 | 75183/12500 | 340000 · (3/8)^32 |
+| Automated | 32610000 | 1 | 709/2500000 | 601969/100000 | 0 |
+
+The comparison adds 812 final verification calls internally. For `2^k` blocks, set
+`h = ⌈(q + 812)/2^k⌉`, `a₀ = h²c/(2D)`, and `aᵢ₊₁ = 2aᵢ(2 − aᵢ)`. Use
+`C = aₖ(2 − aₖ)` if every term through `aₖ` lies in [0,1], otherwise use 1. Then
+
+```text
+advantage ≤ (√(τ + (1 − τ) C + √(2NqL/D) + overflow) + 2q/2^128)².
+```
+
+The refined half-success proofs use 32 blocks. The explicit fractions and individual budgets
+use 4096 blocks. The amortized exchange cost and the chosen block schedule matter when comparing
+these numbers with calculations that pay separately for every request. The individual budgets
+describe this certificate. They give no upper limit on achievable security.
+
+## Reproducing the proof
+
+The project uses Lean 4.36.0 and pins [VCVio at the head of PR #1499](https://github.com/Verified-zkEVM/VCVio/commit/b07c3a0d63880a48baf6227fed3ac353b5877feb).
+From the repository root run
+
+```sh
+cd formal
+lake exe cache get
+lake build
+python3 -B scripts/qrom_bounds.py
+```
+
+The default build includes
+[StatementsCheck](StatementsCheck.lean), [AxiomsCheck](AxiomsCheck.lean) and the tests. The
+eight public theorems use only `propext`, `Classical.choice` and `Quot.sound`. Lean checks the
+rational certificates in the kernel. The independent Python check encloses the 4096-block
+formula by directed rounding at the common budget, each individual budget and one query beyond.

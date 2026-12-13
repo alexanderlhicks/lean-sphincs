@@ -921,3 +921,40 @@ off. -/
 run_cmd do
   if Lean.debug.skipKernelTC.get (← Lean.getOptions) then
     throwError "debug.skipKernelTC is set: the kernel does not check the proofs"
+
+/-! ## One-key quantum strong unforgeability -/
+
+open leanSphincs leanSphincs.QuantumGame in
+example : qromRefinedQueryCap = 1278 * 2 ^ 70 / 1000 := by decide +kernel
+
+section
+open leanSphincs leanSphincs.QuantumGame
+attribute [local instance] standardUsersKey
+
+example {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary B E) {q s : ℕ} (c : ∀ pk, (a.main pk).Within q s)
+    (h : q ≤ 1510010794081934257364) : advantage a < 1 / 2 :=
+  qrom_standardUsers_profile_lt_half a c h
+
+example {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary B E) {q s : ℕ} (c : ∀ pk, (a.main pk).Within q s)
+    (h : q ≤ qromRefinedQueryCap) : advantage a < 499371 / 1000000 :=
+  qrom_standardUsers_refined_bound a c h
+
+end
+
+section
+open leanSphincs leanSphincs.QuantumGame
+attribute [local instance] automatedUsersKey
+
+example {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary B E) {q s : ℕ} (c : ∀ pk, (a.main pk).Within q s)
+    (h : q ≤ 1511416048067782716628) : advantage a < 1 / 2 :=
+  qrom_automatedUsers_profile_lt_half a c h
+
+example {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary B E) {q s : ℕ} (c : ∀ pk, (a.main pk).Within q s)
+    (h : q ≤ qromRefinedQueryCap) : advantage a < 498640 / 1000000 :=
+  qrom_automatedUsers_refined_bound a c h
+
+end

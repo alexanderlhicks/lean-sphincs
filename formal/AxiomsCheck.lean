@@ -7,6 +7,38 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 `sorry` or the `Lean.ofReduceBool` of `native_decide`.
 -/
 
+/-- info: 'leanSphincs.qrom_standardUsers_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_standardUsers_lt_half
+
+/-- info: 'leanSphincs.qrom_standardUsers_refined_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_standardUsers_refined_lt_half
+
+/-- info: 'leanSphincs.qrom_standardUsers_refined_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_standardUsers_refined_bound
+
+/-- info: 'leanSphincs.qrom_standardUsers_profile_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_standardUsers_profile_lt_half
+
+/-- info: 'leanSphincs.qrom_automatedUsers_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_automatedUsers_lt_half
+
+/-- info: 'leanSphincs.qrom_automatedUsers_refined_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_automatedUsers_refined_lt_half
+
+/-- info: 'leanSphincs.qrom_automatedUsers_refined_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_automatedUsers_refined_bound
+
+/-- info: 'leanSphincs.qrom_automatedUsers_profile_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.qrom_automatedUsers_profile_lt_half
+
 /-- info: 'leanSphincs.unforgeabilityStandardUsers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.unforgeabilityStandardUsers

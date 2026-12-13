@@ -195,6 +195,11 @@ theorem plainSeedRecoveryGame_rpm_le (hD : digestBits = 144) (hH : maxLayerHeigh
   have hQ := forgeryGameWithWin_cost seedRecoverySchemeOverPermutation main hK hs hV h1 h2
   refine rpm_bound keccakReading shakeXofReading seedRecoveryScheme
     (fun q ↦ ((2 * 2 ^ 32 + 35 : ℕ) : ℝ≥0∞) * q / 2 ^ 288) (fun q m hm ↦ ?_) main _ hQ
+  -- `hm` mentions `shakeXofReading.cut`; restate it with `shakePrefix` so that the kernel never
+  -- has to unfold `romExperiment` to compare the two (it diverges when it can see the body of
+  -- `SampleableType.ofFintype`, as `lake check` does).
+  have hcut : shakeXofReading.cut = shakePrefix := rfl
+  rw [hcut] at hm
   have hbound : SeedGame.QueryBound ⟨m⟩ q := fun r hr ↦ by
     rw [← romExperiment_seedRecovery_eq] at hr
     exact hm r hr

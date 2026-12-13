@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 Alexander Hicks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alexander Hicks
+-/
+
+module
+
+public import Proof.Quantum.Generic.BatchQuery
+public import Proof.Quantum.Generic.Override
+
+/-!
+# Batch comparison with hidden overrides
+
+On a fixed address tuple the actual answers may differ from the reference
+answers whenever any lane hits a hidden coordinate. The hidden register starts
+in a uniform product with the query and table state. A hit costs at most four,
+while on the complement we use the deficit of the distinct cells in the tuple.
+-/
+
+@[expose] public section
+open Matrix Quantum
+open scoped Kronecker ComplexOrder
+namespace AllowedTable.Parallel
+noncomputable section
+variable {X W Y C G : Type} [Fintype Y] [DecidableEq Y] [Fintype C] [DecidableEq C]
+  [Fintype X] [DecidableEq X] [Fintype W] [DecidableEq W] [AddCommGroup W]
+  [Fintype G] [DecidableEq G]
+  (A : C → Finset Y) (S : X → Finset C) (read : (C → Y) → X → W)
+  (actual : G → (C → Y) → X → W) (bad : G → X → Bool)
+
+def difference (g : G) :=
+  let J := (1 : Matrix (X × W) (X × W) ℂ) ⊗ₖ embed A
+  tableOracle (actual g) * J - J * tableOracle read
+
+theorem embed_contract (v : EuclideanSpace ℂ ((X × W) × (C → Y))) :
+    ‖((1 : Matrix (X × W) (X × W) ℂ) ⊗ₖ embed A) •ᵥ v‖ ≤ ‖v‖ := by
+  have hP : IsStarProjection ((1 : Matrix (X × W) (X × W) ℂ) ⊗ₖ allowedProj A) := by
+    constructor
+    · rw [IsIdempotentElem, one_kronecker_mul_one_kronecker, allowedProj_mul_self]
+    · rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_one_kronecker,
+        conjTranspose_allowedProj]
+  apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  rw [norm_sq_applyVec, conjTranspose_one_kronecker, one_kronecker_mul_one_kronecker,
+    conjTranspose_embed_mul_embed, ← norm_sq_applyVec_of_isStarProjection
+      hP]
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    (norm_applyVec_le_of_isStarProjection hP _) 2
+
+theorem difference_sq_le (ha : ∀ c, (A c).Nonempty) (hr : LocalRead S read)
+    (ok : ∀ g x, bad g x = false → ∀ f, actual g f x = read f x)
+    (g : G) (v : EuclideanSpace ℂ ((X × W) × (C → Y))) :
+    ‖difference A read actual g •ᵥ v‖ ^ 2 ≤
+      ∑ x, inputMass v x * ((if bad g x then 4 else 0) + 8 * deficit A (S x)) := by
+  let J := (1 : Matrix (X × W) (X × W) ℂ) ⊗ₖ embed A
+  have hd : InputDiagonal J := inputDiagonal_one_kronecker _
+  have hu : InputDiagonal (difference A read actual g) :=
+    ((inputDiagonal_tableOracle _).mul hd).sub (hd.mul (inputDiagonal_tableOracle _))
+  rw [norm_sq_eq_sum_inputMass]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rw [← norm_sq_restrictInput, ← hu.applyVec_restrictInput]
+  by_cases h : bad g x = true
+  · let r := restrictInput v x
+    have hb : ‖difference A read actual g •ᵥ r‖ ≤ ‖r‖ + ‖r‖ := by
+      unfold difference
+      dsimp only
+      rw [sub_applyVec, mul_applyVec, mul_applyVec]
+      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+      · rw [norm_applyVec_of_isometry (conjTranspose_tableOracle_mul_self _)]
+        exact embed_contract A _
+      · exact (embed_contract A _).trans_eq
+          (norm_applyVec_of_isometry (conjTranspose_tableOracle_mul_self _) _)
+    rw [← norm_sq_restrictInput, ite_eq_left h]
+    refine (pow_le_pow_left₀ (norm_nonneg _) hb 2).trans ?_
+    change (‖r‖ + ‖r‖) ^ 2 ≤ ‖r‖ ^ 2 * _
+    nlinarith only [mul_nonneg (sq_nonneg ‖r‖) (deficit_nonneg A (S x))]
+  · have he : difference A read actual g •ᵥ restrictInput v x =
+        batchDiff A read •ᵥ restrictInput v x := by
+      change (tableOracle (actual g) * J - J * tableOracle read) •ᵥ _ =
+        (tableOracle read * J - J * tableOracle read) •ᵥ _
+      rw [sub_applyVec, sub_applyVec, mul_applyVec, mul_applyVec, mul_applyVec, hd.applyVec_restrictInput,
+        tableOracle_applyVec_restrictInput (ok g x (Bool.not_eq_true _ |>.mp h))]
+    rw [he, ite_eq_right h, zero_add]
+    refine (batch_sq_le A S read ha hr _).trans_eq ?_
+    simp [inputMass_restrictInput]
+
+theorem override_trace_le (ha : ∀ c, (A c).Nonempty) (hr : LocalRead S read)
+    (ok : ∀ g x, bad g x = false → ∀ f, actual g f x = read f x)
+    (δ : X → ℝ)
+    (hδ : ∀ x, ((Finset.univ.filter fun g => bad g x = true).card : ℝ) / Fintype.card G ≤ δ x)
+    {ρ : Matrix ((X × W) × (C → Y)) ((X × W) × (C → Y)) ℂ} (hρ : ρ.PosSemidef) :
+    (MatrixMap.conj (blockDiagonal (difference A read actual) *
+      tensorColumn (AllowedTable.uniformState G).ofLp) ρ).trace.re ≤
+      ∑ x, inputTrace ρ x * (4 * δ x + 8 * deficit A (S x)) := by
+  refine re_trace_conj_le_sum_inputTrace _ _ (fun v => ?_) hρ
+  rw [mul_applyVec, tensorColumn_applyVec, norm_sq_blockDiagonal_applyVec_tensorVec]
+  simp only [norm_sq_ofLp_uniformState]
+  let cost := fun x => 8 * deficit A (S x)
+  have hcost0 (x : X) : 0 ≤ cost x := mul_nonneg (by norm_num) (deficit_nonneg _ _)
+  have hrow := fun g => difference_sq_le A S read actual bad ha hr ok g v
+  calc ∑ g, (Fintype.card G : ℝ)⁻¹ * ‖difference A read actual g •ᵥ v‖ ^ 2
+      ≤ ∑ g, (Fintype.card G : ℝ)⁻¹ *
+          ∑ x, inputMass v x * ((if bad g x then 4 else 0) + cost x) :=
+        Finset.sum_le_sum fun g _ ↦ mul_le_mul_of_nonneg_left (hrow g) (by positivity)
+    _ = ∑ x, inputMass v x *
+          (4 * (((Finset.univ.filter fun g ↦ bad g x = true).card : ℝ) / Fintype.card G) +
+            (Fintype.card G : ℝ) / Fintype.card G * cost x) := by
+        simp only [Finset.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun x _ ↦ ?_
+        simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum]
+        rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
+          Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        ring
+    _ ≤ ∑ x, inputMass v x * (4 * δ x + cost x) := by
+        refine Finset.sum_le_sum fun x _ ↦ mul_le_mul_of_nonneg_left ?_ (inputMass_nonneg v x)
+        have hG : (Fintype.card G : ℝ) / Fintype.card G ≤ 1 := div_self_le_one _
+        nlinarith [hδ x, hcost0 x]
+
+
+variable {k : ℕ} (route : X → Fin k → C ⊕ Y)
+
+def laneLoss (x : X) (i : Fin k) : ℝ :=
+  Sum.elim (fun c => 1 - overlap (A c)) (fun _ => 0) (route x i)
+
+theorem deficit_le_lanes (x : X) :
+    deficit A (footprint route x) ≤ ∑ i, laneLoss A route x i := by
+  let d (c : C) := 1 - overlap (A c)
+  let t (c : C) (i : Fin k) := if route x i = .inl c then d c else 0
+  have ht (c : C) (i : Fin k) : 0 ≤ t c i := by
+    unfold t
+    split
+    · exact sub_nonneg.mpr (overlap_mem _).2
+    · exact le_rfl
+  calc
+    _ ≤ ∑ c ∈ footprint route x, ∑ i, t c i := by
+      refine Finset.sum_le_sum fun c hc => ?_
+      obtain ⟨i, hi⟩ := (Finset.mem_filter.mp hc).2
+      exact (show d c = t c i by simp [t, hi]).le.trans
+        (Finset.single_le_sum (fun j _ => ht c j) (Finset.mem_univ i))
+    _ ≤ _ := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_le_sum fun i _ => ?_
+      unfold laneLoss
+      cases he : route x i with
+      | inl c =>
+        have hc : c ∈ footprint route x := Finset.mem_filter.mpr ⟨Finset.mem_univ _, i, he⟩
+        simp [t, he, hc, d]
+      | inr y => simp [t, he]
+
+/-- Per-lane charges add within one batch. The hidden exceptions of different
+lanes can be arbitrarily correlated under the common uniform hidden register. -/
+theorem lanes_trace_le [AddCommGroup Y] (ha : ∀ c, (A c).Nonempty)
+    (real : G → (C → Y) → X → Fin k → Y) (hit : G → X → Fin k → Bool)
+    (ok : ∀ g x i, hit g x i = false → ∀ f, real g f x i = answers route f x i)
+    (a : ℝ) (charge : ∀ x i,
+      4 * (((Finset.univ.filter fun g => hit g x i = true).card : ℝ) / Fintype.card G) +
+        8 * laneLoss A route x i ≤ a)
+    {ρ : Matrix ((X × (Fin k → Y)) × (C → Y)) ((X × (Fin k → Y)) × (C → Y)) ℂ}
+    (hρ : ρ.PosSemidef) :
+    (MatrixMap.conj (blockDiagonal (difference A (answers route) real) *
+      tensorColumn (AllowedTable.uniformState G).ofLp) ρ).trace.re ≤ ρ.trace.re * (k * a) := by
+  let B (x : X) (i : Fin k) := Finset.univ.filter fun g => hit g x i = true
+  let T (x : X) := Finset.univ.biUnion (B x)
+  let event (g : G) (x : X) := decide (g ∈ T x)
+  let δ (x : X) := ∑ i, ((B x i).card : ℝ) / Fintype.card G
+  have hok : ∀ g x, event g x = false → ∀ f, real g f x = answers route f x := by
+    intro g x h f
+    funext i
+    apply ok
+    by_contra! e
+    have hg : g ∈ T x := Finset.mem_biUnion.mpr
+      ⟨i, Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using e⟩⟩
+    simp [event, hg] at h
+  have hδ (x : X) : ((Finset.univ.filter fun g => event g x = true).card : ℝ) /
+      Fintype.card G ≤ δ x := by
+    have he : (Finset.univ.filter fun g => event g x = true) = T x := by ext; simp [event]
+    unfold δ
+    rw [he, ← Finset.sum_div]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    exact_mod_cast (show (T x).card ≤ ∑ i, (B x i).card from Finset.card_biUnion_le)
+  refine (override_trace_le A _ _ real event ha (answers_local route) hok δ hδ hρ).trans ?_
+  rw [← sum_inputTrace, Finset.sum_mul]
+  refine Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (inputTrace_nonneg hρ x)
+  refine (add_le_add le_rfl (mul_le_mul_of_nonneg_left (deficit_le_lanes A route x)
+    (by norm_num : (0 : ℝ) ≤ 8))).trans ?_
+  unfold δ
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact (Finset.sum_le_sum fun i _ => charge x i).trans_eq (by simp)
+
+end
+end AllowedTable.Parallel

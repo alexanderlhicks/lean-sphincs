@@ -17,7 +17,8 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 
 - [Quantum strong unforgeability](QROM.md) for a single key with classical signing and two independent
   ideal hash functions. At ⌊1.278 · 2⁷⁰⌋ direct queries, success is below 0.499371 for standard users and
-  0.498640 for automated users. See [the public statements](Statements/QuantumSecurity.lean).
+  0.498640 for automated users. See the [typed statements](Statements/QuantumSecurity.lean) and the
+  [byte statements with batched queries](Statements/ByteQuantumSecurity.lean).
 - `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` (`Statements/Security.lean`): proof of strong unforgeability (SUF-CMA) in the random
   permutation model, at 143 bits, for one user. See [`SECURITYMODEL.md`](SECURITYMODEL.md) for nuances on the bit-security notion.
 - `multiUserUnforgeabilityStandardUsers` and `multiUserUnforgeabilityAutomatedUsers` (`Statements/Security.lean`):

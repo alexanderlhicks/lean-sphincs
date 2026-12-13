@@ -19,7 +19,7 @@ The public theorems are in namespace `leanSphincs`. Each row of this table appli
 | `qrom_standardUsers_refined_bound` | `qrom_automatedUsers_refined_bound` | Explicit fractions at the common budget |
 | `qrom_standardUsers_profile_lt_half` | `qrom_automatedUsers_profile_lt_half` | < 1/2 at the individual budgets |
 
-## What the game measures
+## What the typed game measures
 
 Key generation samples a uniform master seed. The signer, verifier and adversary share two independent
 ideal random functions for Keccak-256 and SHAKE256. A direct call can be classical or a coherent XOR
@@ -33,6 +33,43 @@ signing limit, successful verification and a pair absent from prior replies. Thi
 valid signature on a previously signed message. The direct query budget excludes honest parties'
 work. The result concerns one key and the typed signer and verifier. Concrete hash implementations,
 a shared ideal permutation, coherent signing access and multi-user security lie outside this theorem.
+
+## Byte signatures and budgets
+
+[Statements/ByteQuantumSecurity.lean](Statements/ByteQuantumSecurity.lean) proves the same
+numerical guarantees for [the byte game](Proof/Quantum/Bytes/Game.lean) in namespace
+`leanSphincs.ByteQrom`. The attacker receives an encoded public key and asks for signatures
+on 36-byte messages. It may return **any** candidate signature bytes. The game uses the
+hash-parametric byte algorithms `Spec.Gen.keygen`, `Spec.Gen.sign` and `Spec.Gen.verify`.
+[Honest](Proof/Quantum/Bytes/Honest.lean) applies the specification bridges on the same
+table, including signing failure, bad lengths and re-encoding of accepted signatures.
+[Transfer](Proof/Quantum/Bytes/Transfer.lean) bounds the resulting success mass by that
+of the compiled typed adversary.
+
+One tagged oracle exposes two functions because the scheme uses both. For example,
+[Spec](Scheme/Spec.lean) uses Keccak-256 for tree nodes and the message digest, and
+SHAKE256 for key material and batches of secrets. SHAKE reads use prefixes of one
+answer per input. Tags can be in superposition and share **one** query budget.
+In `Spec.scheme`, [Keccak-256](Scheme/Keccak.lean) and [SHAKE256](Scheme/Shake.lean)
+use different padding bytes (`0x01` and `0x1f`) with the same permutation. The QROM
+independence assumption concerns the two interfaces. Padding alone does not prove it.
+
+The game enforces four caps on each branch. A batch of width `k` consumes one round and
+`k` points, including repetitions, and must fit the width cap. Signing consumes one request
+even on failure. An overrun loses. Local computation is free. One simultaneous query can
+use entangled lanes and either tag in each lane. Later batches can depend on earlier
+replies. The [serial simulation](Proof/Quantum/Bytes/Batch.lean) charges one direct call
+per lane. Set `Q = min(points, rounds × width)`.
+
+| Standard | Automated | Bound on success |
+|---|---|---|
+| `standard_le` | `automated_le` | Formula below at `q = max(1, Q)` for any block schedule |
+| `standard_64` | `automated_64` | Below 0.002487 and 0.000376 respectively through `Q = 2^64` |
+| `standard_refined` | `automated_refined` | Common-budget fractions in the first table |
+| `standard_lt_half` | `automated_lt_half` | Below one half through each profile's cutoff |
+
+These are total-work guarantees. The [parallel proof notes](QROM-PARALLEL.md) separate
+the single-batch estimates from the open depth-sensitive and permutation results.
 
 ## Proof map
 
@@ -100,6 +137,6 @@ python3 -B scripts/qrom_bounds.py
 
 The default build includes
 [StatementsCheck](StatementsCheck.lean), [AxiomsCheck](AxiomsCheck.lean) and the tests. The
-eight public theorems use only `propext`, `Classical.choice` and `Quot.sound`. Lean checks the
+sixteen public QROM security theorems use only `propext`, `Classical.choice` and `Quot.sound`. Lean checks the
 rational certificates in the kernel. The independent Python check encloses the 4096-block
 formula by directed rounding at the common budget, each individual budget and one query beyond.

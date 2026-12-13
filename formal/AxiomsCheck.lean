@@ -99,6 +99,42 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.seedRecoveryAutomatedUsers
 
+/-- info: 'leanSphincs.ByteQrom.standard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_le
+
+/-- info: 'leanSphincs.ByteQrom.standard_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_refined
+
+/-- info: 'leanSphincs.ByteQrom.standard_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_lt_half
+
+/-- info: 'leanSphincs.ByteQrom.standard_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_64
+
+/-- info: 'leanSphincs.ByteQrom.automated_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_le
+
+/-- info: 'leanSphincs.ByteQrom.automated_refined' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_refined
+
+/-- info: 'leanSphincs.ByteQrom.automated_lt_half' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_lt_half
+
+/-- info: 'leanSphincs.ByteQrom.automated_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_64
+
+/-- info: 'AllowedTable.Parallel.lanes_trace_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms AllowedTable.Parallel.lanes_trace_le
+
 open Lean in
 run_cmd do
   let env ← getEnv

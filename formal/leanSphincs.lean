@@ -361,6 +361,10 @@ public import Proof.Own.SignFlat
 public import Proof.Own.Verify
 public import Proof.Own.Weighted
 public import Proof.Quantum.Bound
+public import Proof.Quantum.Bytes.Batch
+public import Proof.Quantum.Bytes.Game
+public import Proof.Quantum.Bytes.Honest
+public import Proof.Quantum.Bytes.Transfer
 public import Proof.Quantum.Certificate.Bonferroni
 public import Proof.Quantum.Certificate.Loads
 public import Proof.Quantum.Certificate.Moments
@@ -370,6 +374,9 @@ public import Proof.Quantum.Curved
 public import Proof.Quantum.Game
 public import Proof.Quantum.Generic.AllowedCell
 public import Proof.Quantum.Generic.AllowedTable
+public import Proof.Quantum.Generic.BatchOverlap
+public import Proof.Quantum.Generic.BatchOverride
+public import Proof.Quantum.Generic.BatchQuery
 public import Proof.Quantum.Generic.Completion
 public import Proof.Quantum.Generic.Curvature
 public import Proof.Quantum.Generic.Exchange
@@ -646,6 +653,7 @@ public import Proof.Unified.UnarmedA4
 public import Scheme.Keccak
 public import Scheme.Shake
 public import Scheme.Spec
+public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs
 public import Statements.QuantumSecurity

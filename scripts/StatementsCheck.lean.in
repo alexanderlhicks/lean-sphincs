@@ -935,3 +935,47 @@ example {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
   qrom_automatedUsers_refined_bound a c h
 
 end
+
+/-! ## Parallel byte-level quantum game -/
+
+section
+open leanSphincs leanSphincs.ByteQrom
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+example : Budget.total ⟨100, 3, 8, 10⟩ = 24 := by decide
+example : Budget.total ⟨13, 3, 8, 10⟩ = 13 := by decide
+example : ¬ Budget.permits ⟨100, 3, 8, 10⟩ 9 := by decide
+example : ¬ Budget.permits ⟨100, 0, 8, 10⟩ 1 := by decide
+example : ¬ Budget.permits ⟨2, 1, 8, 10⟩ 3 := by decide
+
+section
+attribute [local instance] standardUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+example (h : b.total ≤ 1510010794081934257364) : advantage .standard a b < 1 / 2 :=
+  standard_lt_half a b h
+
+example (h : b.total ≤ qromRefinedQueryCap) : advantage .standard a b < 499371 / 1000000 :=
+  standard_refined a b h
+
+example (h : b.total ≤ 2 ^ 64) : advantage .standard a b < 2487 / 1000000 :=
+  standard_64 a b h
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+example (h : b.total ≤ 1511416048067782716628) : advantage .automated a b < 1 / 2 :=
+  automated_lt_half a b h
+
+example (h : b.total ≤ qromRefinedQueryCap) : advantage .automated a b < 498640 / 1000000 :=
+  automated_refined a b h
+
+example (h : b.total ≤ 2 ^ 64) : advantage .automated a b < 376 / 1000000 :=
+  automated_64 a b h
+
+end
+
+end

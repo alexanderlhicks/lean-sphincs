@@ -231,3 +231,21 @@ exchange proof these need a library interface compatible with the retiring
 message mask and the scheme's stop and replay rules.
 
 [VCVio #1532](https://github.com/Verified-zkEVM/VCVio/pull/1532) gives an exact miss probability for distinct fresh keys in a classical lazy table. It can certify signing scan overflow once freshness and distinctness have been established. The comparison for a quantum adversary that queries a cell before and after disclosure still uses the signing-exchange theorem.
+
+## Converting XOR access to in-place access
+
+[InPlace](Proof/Quantum/Bytes/InPlace.lean) compiles the complete XOR game
+to in-place calls. The directed in-place oracle maps `(d, x)` to
+`(d, σᵈ(x))`, where d selects forward or inverse. In each lane, first
+compute the directed image, then XOR it into the original accumulator with
+a local reversible operation. Call the opposite direction to restore the input.
+The compiler is independent of σ. Its adversary uses the same workspace and
+receives exactly the original signing replies.
+
+For an XOR adversary with budget (Q,D,P,s), the compiled adversary has the
+same success probability at (2Q,2D,P,s). This holds on each permutation and
+seed family and for every target predicate. If only the first of two batches
+fits, the compiled program loses on the second. Zero-width calls still spend
+rounds. The equality allows an upper bound for every in-place adversary to
+bound XOR adversaries after the stated rescaling. It gives no converse
+simulation or numerical permutation security estimate by itself.

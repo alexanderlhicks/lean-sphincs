@@ -359,6 +359,10 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.permutation_partition
 
+/-- info: 'leanSphincs.QuantumBytes.permutationAdvantage_eq_inPlace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.permutationAdvantage_eq_inPlace
+
 open Lean in
 run_cmd do
   let env ← getEnv

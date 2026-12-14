@@ -370,6 +370,7 @@ public import Proof.Quantum.Bytes.Experiment
 public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.HashExperiment
 public import Proof.Quantum.Bytes.Honest
+public import Proof.Quantum.Bytes.InPlace
 public import Proof.Quantum.Bytes.PaddedAddress
 public import Proof.Quantum.Bytes.ParallelExamples
 public import Proof.Quantum.Bytes.ParallelTransfer

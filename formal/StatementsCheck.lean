@@ -1056,3 +1056,16 @@ example : hashMass .automated a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (4452
   exact automated_chord_work80_depth60 a.erase s
 
 end
+
+/-! ## From coherent XOR to in-place permutation access -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+variable {I A : Type} [Fintype I] [DecidableEq I] [Fintype A] [DecidableEq A]
+
+example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) :
+    permutationAdvantage p a b =
+      inPlaceAdvantage p a.toInPlace ⟨2*b.points, 2*b.rounds, b.width, b.requests⟩ :=
+  permutationAdvantage_eq_inPlace p a b
+
+end

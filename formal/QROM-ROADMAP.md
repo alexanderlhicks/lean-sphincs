@@ -49,7 +49,9 @@ Require an explicit resource conversion for any new register convention.
 
 [PermutationExperiment](Proof/Quantum/Bytes/PermutationExperiment.lean) defines
 the shared bidirectional XOR game, relates it to the byte scheme and proves a
-repeated-batch identity around a signing request. The next obligation is to
+repeated-batch identity around a signing request. [InPlace](Proof/Quantum/Bytes/InPlace.lean) compiles that game
+to directed in-place access with twice the points and rounds, preserving
+width and signing limits. The next obligation is to
 bound distinguishing loss for the *joint* process, including inverse calls,
 sponge absorption, padding, squeezing, signing and final verification.
 A fixed permutation identity alone does not supply this probability estimate.

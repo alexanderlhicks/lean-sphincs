@@ -375,8 +375,10 @@ public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.HashExperiment
 public import Proof.Quantum.Bytes.Honest
 public import Proof.Quantum.Bytes.InPlace
+public import Proof.Quantum.Bytes.Limited
 public import Proof.Quantum.Bytes.ManyAlignment
 public import Proof.Quantum.Bytes.ManyKeys
+public import Proof.Quantum.Bytes.ManyLimited
 public import Proof.Quantum.Bytes.ManyRounds
 public import Proof.Quantum.Bytes.PaddedAddress
 public import Proof.Quantum.Bytes.ParallelExamples
@@ -688,6 +690,7 @@ public import Statements.AutomatedMultiUserSecurity
 public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs
+public import Statements.LimitedMultiUserSecurity
 public import Statements.MultiUserQuantumSecurity
 public import Statements.ParallelMultiUserSecurity
 public import Statements.ParallelQuantumSecurity

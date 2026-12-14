@@ -1198,6 +1198,39 @@ example (T : AnalysisDom B → ShakeOutput) (good : T ∉ bad B)
 
 end
 
+/-! ## Bounded non-target WOTS+C searches -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+attribute [local instance] automatedUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^64)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (6096215 / 10^9) :=
+  automated_limited_64_work64 a b wide hw hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^66) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (533269 / 10^9) :=
+  automated_limited_64_work66 a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (33989908 / 10^9) :=
+  automated_limited_64_work72 a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .automated a b < ENNReal.ofReal (48695 / 10^9) :=
+  automated_limited_64_work80 a b wide hw hd hs
+
+end
+
 /-! ## Joint permutation work over all keys and all signing replies -/
 
 section

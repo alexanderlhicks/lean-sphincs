@@ -201,6 +201,33 @@ def check_many():
                   "aggregate requests", requests, upper(value, 12))
 
 
+def check_limited():
+    profile = PROFILES["automated"]
+    slots = profile[0]
+    key = 144703488
+    sign = 12885044037 - 3*(2**32 - 768000)
+    assert sign == 2446149
+    for bits, cap in ((64, 6096215), (66, 533269), (72, 33989908), (80, 48695)):
+        requests = 4096 if bits == 80 else 64*slots
+        extra = 63*key + requests*(key + sign)
+        work = 2**bits + extra
+        if bits == 64:
+            h = (work + 812 + 2**K - 1) // 2**K
+            a = endpoint(h*h*F(CHECKS["automated"][1], 10**9) / (2*D), True)
+            for _ in range(K):
+                assert 0 <= a <= 1
+                a = endpoint(2*a*(2-a), True)
+            assert 0 <= a <= 1
+            structural = a*(2-a)
+        else:
+            depth = 2**40 + extra
+            structural = F(CHECKS["automated"][2], 10**9) * (depth + 812) * (work + 812) / D
+        value = 64 * root_bound(profile, work, structural, slots) + F(1, 2**176)
+        assert value < F(cap, 10**9)
+        print("automated bounded WOTS+C, 64 users, points exponent", bits,
+              "aggregate requests", requests, upper(value, 12))
+
+
 def check_counter_tail():
     # Every 58-byte prefix, including prefixes never produced by honest keys.
     accepted = 12971737023669964696945882972726250491320
@@ -212,6 +239,7 @@ def check_counter_tail():
 
 def main():
     check_counter_tail()
+    check_limited()
     check_many()
     check_scans()
     check_small_ledgers()

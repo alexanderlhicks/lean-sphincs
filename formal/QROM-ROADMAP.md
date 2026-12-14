@@ -82,7 +82,7 @@ cap and a per-key lifetime. Freshness is per target. The exact sum over
 final targets follows from `experiment_partition`. [MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean)
 bounds each summand by a single-key simulation with explicit auxiliary costs.
 For 64 users at 2^64 direct points, including each key's full signing lifetime,
-success is below 0.006237204 for standard and 0.036100159 for automated.
+success is below 0.006237204 for standard and 0.006096215 for automated.
 These are serial bounds in the two-hash QROM. The register window must
 accommodate honest inputs through 688 bytes.
 
@@ -90,14 +90,14 @@ accommodate honest inputs through 688 bytes.
 the original direct batch depth. The [64-key certificates](QROM.md#parallel-security-for-64-users)
 cover full lifetimes and a separate short signing budget. The simulation adds
 the auxiliary work to both budgets. [AutomatedMultiUserSecurity](Statements/AutomatedMultiUserSecurity.lean)
-charges just one randomizer attempt on every automated signing path. The three
-WOTS+C counter searches still dominate. [CounterTail](Proof/Quantum/Bytes/CounterTail.lean)
+charges just one randomizer attempt on every automated signing path. [CounterTail](Proof/Quantum/Bytes/CounterTail.lean)
 bounds the probability of any WOTS+C search needing more than 768,000
-trials by 2^-176 in the two-hash model. Integrate this into the auxiliary
-signer and charge the exceptional tables once before summing over targets.
-Next cache other secret keys, reduce the
-depth cost of auxiliary signing and sharpen the union bound. Account for target-independent
-work once where possible. For the shared permutation, price auxiliary sponge
+trials by 2^-176 in the two-hash model. [LimitedMultiUserSecurity](Statements/LimitedMultiUserSecurity.lean)
+uses this in both automated bounds. The dominant cost per simulated
+request is now regenerating the key (144,703,488 calls), followed by the
+bounded signature (2,446,149 calls). Cache the other secret keys and
+derive a simultaneous randomizer bound for the pruned standard profile.
+For the shared permutation, price auxiliary sponge
 calls and the resource conversion of P5 in the same experiment.
 
 ### P7. Audit and release

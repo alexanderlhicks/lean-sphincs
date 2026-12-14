@@ -25,6 +25,21 @@ namespace leanSphincs.QuantumBytes.Many
 open ByteQrom QuantumGame QuantumProof Aux
 
 variable [Params] {B n : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+/-- A simulation of non-target signing with a pathwise query bound.
+Agreement on the sampled table is required only by the comparison theorem. -/
+structure Service where
+  run : MasterSeed → Message → OracleComp HashesSpec (Option Signature)
+  limit : ℕ
+  fits : KeyShape → ∀ s m, AllQueriesSatisfy (run s m) (Eager.fits 0)
+  bound : ∀ s m, IsTotalQueryBound (run s m) limit
+
+noncomputable def full : Service := ⟨reply, replyCost, reply_fits, reply_bound⟩
+
+def Service.Correct (op : Service) (T : AnalysisDom B → ShakeOutput) : Prop :=
+  ∀ s m, Id.run (simulateQ (tableImpl T) (op.run s m)) = signAt T (keygenAt T s).2 m
+
+variable (svc : Service)
 variable (shape : KeyShape) (wide : 688 ≤ B) (j : Fin n) (seeds : Fin n → MasterSeed)
     (read : Candidate → SignedMessage)
 
@@ -35,8 +50,8 @@ noncomputable def play : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E) �
     if 0 < b.requests then
       if i = j then .block (ask m) (ask_fits m) fun z =>
         play (next (z.map Spec.encSignature)) b.request
-      else .block (calls (reply (seeds i) (Spec.decMessage m)))
-        (calls_fits wide (reply_fits shape _ _)) fun z =>
+      else .block (calls (svc.run (seeds i) (Spec.decMessage m)))
+        (calls_fits wide (svc.fits shape _ _)) fun z =>
           play (next (z.map Spec.encSignature)) b.request
     else serialLoss
   | @QuantumBytes.Program.batch _ _ _ _ k _ l next, b =>
@@ -44,11 +59,11 @@ noncomputable def play : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E) �
     else serialLoss
   | .act op next, b => .act op fun i => play (next i) b
 
-noncomputable def work (n : ℕ) (b : Budget) : ℕ :=
-  (n-1) * keyCost + (b.total + b.requests * replyCost)
+noncomputable def workWith (n : ℕ) (b : Budget) : ℕ :=
+  (n-1) * keyCost + (b.total + b.requests * svc.limit)
 
 theorem play_within (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) (b : Budget) :
-    (play shape wide j seeds read x b).Within (b.total + b.requests * replyCost) b.requests := by
+    (play svc shape wide j seeds read x b).Within (b.total + b.requests * svc.limit) b.requests := by
   induction x generalizing b with
   | finish => trivial
   | act op next ih => exact fun i => ih i _
@@ -60,14 +75,14 @@ theorem play_within (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) 
       refine Serial.within _ _ (by rw [List.length_finRange]; omega) ?_
       rw [List.length_finRange]
       exact (ih (b.spend k)).mono (by
-        change (b.spend k).total + b.requests * replyCost ≤ _
+        change (b.spend k).total + b.requests * svc.limit ≤ _
         omega)
     · exact serialLoss_within _ _
   | sign i m next ih =>
     rw [play]
     split
     · rename_i h
-      have he : b.request.requests * replyCost + replyCost = b.requests * replyCost := by
+      have he : b.request.requests * svc.limit + svc.limit = b.requests * svc.limit := by
         rw [← Nat.succ_mul, show b.request.requests.succ = b.requests by
           unfold Budget.request; dsimp; omega]
       have hc (z : Reply) := ih z b.request
@@ -75,26 +90,26 @@ theorem play_within (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) 
       split
       · exact ⟨0, Nat.zero_le _, 1, h, (ask_cost m).1, (ask_cost m).2, fun z =>
           (hc (z.map Spec.encSignature)).mono (by omega)⟩
-      · obtain ⟨hh,hs⟩ := calls_cost (reply_bound (seeds i) (Spec.decMessage m))
-        exact ⟨replyCost, by omega, 0, Nat.zero_le _, hh, hs, fun z =>
+      · obtain ⟨hh,hs⟩ := calls_cost (svc.bound (seeds i) (Spec.decMessage m))
+        exact ⟨svc.limit, by omega, 0, Nat.zero_le _, hh, hs, fun z =>
           (hc (z.map Spec.encSignature)).mono_of_le (by omega) (Nat.sub_le _ _)⟩
     · exact serialLoss_within _ _
 
-noncomputable def reduce (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
+noncomputable def reduceWith (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
     (b : Budget) : QuantumGame.Adversary B E where
   initial := a.initial
   main pk := .block (calls (keysAt j pk seeds))
     (calls_fits wide (keys_bound shape j pk seeds).2) fun keys =>
-      play shape wide j seeds read (a.main (fun i => Spec.encPublicKey (keys i))) b
+      play svc shape wide j seeds read (a.main (fun i => Spec.encPublicKey (keys i))) b
 
-theorem reduce_within (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E)) (b : Budget)
+theorem withinWith (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E)) (b : Budget)
     (pk : PublicKey) :
-    ((reduce shape wide j seeds read a b).main pk).Within (work n b) b.requests := by
+    ((reduceWith svc shape wide j seeds read a b).main pk).Within (workWith svc n b) b.requests := by
   obtain ⟨hh,hs⟩ := calls_cost (keys_bound shape j pk seeds).1
   refine ⟨_, Nat.le_add_right _ _, 0, Nat.zero_le _, hh, hs, fun keys => ?_⟩
-  unfold work
+  unfold workWith
   rw [Nat.add_sub_cancel_left]
-  exact play_within _ _ _ _ _ _ _
+  exact play_within svc _ _ _ _ _ _ _
 
 
 def services (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput) (s : MasterSeed)
@@ -105,12 +120,12 @@ attribute [local irreducible] Spec.Gen.keygen Spec.Gen.verify Spec.Gen.sign
   Seeded.keygenFromSeed Seeded.sign
 
 theorem play_le (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput)
-    (agree : ∀ t, Agreement T p t read) (s : MasterSeed)
+    (ok : svc.Correct T) (agree : ∀ t, Agreement T p t read) (s : MasterSeed)
     (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) (b : Budget)
     (logs : Fin n → Log) (log : QueryLog SigningSpec) (ρ : SubState (Workspace B E))
     (hl : logs j = encodeLog log) :
     x.eval p (services j seeds p T s) (queryPerm (narrowRead T)) (· = j) b logs ρ ≤
-      (play shape wide j seeds read x b).evalAt T (narrowRead T)
+      (play svc shape wide j seeds read x b).evalAt T (narrowRead T)
         (keygenAt T s).1 (keygenAt T s).2 wins log ρ := by
   classical
   induction x generalizing b logs log ρ with
@@ -158,10 +173,40 @@ theorem play_le (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput)
             (signAt T (keygenAt T (seeds i)).2 (Spec.decMessage m)).map Spec.encSignature := by
           rw [services, Function.update_of_ne he]
           simpa only [keys, signer] using (agree (seeds i)).reply m
-        rw [reply_eq, hr, List.append_nil]
+        rw [ok, hr, List.append_nil]
         apply ih
         rw [Function.update_of_ne (Ne.symm he), hl]
     · exact zero_le
+
+theorem leWith (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput)
+    (ok : svc.Correct T) (agree : ∀ t, Agreement T p t read) (s : MasterSeed)
+    (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E)) (b : Budget) :
+    let S := services j seeds p T s
+    (a.main (fun i => (S i).pk)).eval p S (queryPerm (narrowRead T)) (· = j) b
+      (fun _ => []) a.initial ≤
+    ((reduceWith svc shape wide j seeds read a b).main (keygenAt T s).1).evalAt T (narrowRead T)
+      (keygenAt T s).1 (keygenAt T s).2 wins [] a.initial := by
+  dsimp only [reduceWith]
+  rw [QuantumGame.Program.evalAt, observe_calls]
+  dsimp only
+  have he : (fun i => (services j seeds p T s i).pk) =
+      fun i => Spec.encPublicKey (keygenAt T (Function.update seeds j s i)).1 :=
+    funext fun _ => (agree _).pk
+  rw [keys_eq, he]
+  exact play_le svc shape wide j seeds read p T ok agree s _ _ _ _ _ rfl
+
+
+
+noncomputable def work (n : ℕ) (b : Budget) : ℕ :=
+  (n-1) * keyCost + (b.total + b.requests * replyCost)
+
+noncomputable abbrev reduce (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
+    (b : Budget) := reduceWith full shape wide j seeds read a b
+
+theorem reduce_within (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E)) (b : Budget)
+    (pk : PublicKey) :
+    ((reduce shape wide j seeds read a b).main pk).Within (work n b) b.requests :=
+  by simpa only [reduce, work, workWith, full] using withinWith full shape wide j seeds read a b pk
 
 theorem reduce_le (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput)
     (agree : ∀ t, Agreement T p t read) (s : MasterSeed)
@@ -170,16 +215,8 @@ theorem reduce_le (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput)
     (a.main (fun i => (S i).pk)).eval p S (queryPerm (narrowRead T)) (· = j) b
       (fun _ => []) a.initial ≤
     ((reduce shape wide j seeds read a b).main (keygenAt T s).1).evalAt T (narrowRead T)
-      (keygenAt T s).1 (keygenAt T s).2 wins [] a.initial := by
-  dsimp only [reduce]
-  rw [QuantumGame.Program.evalAt, observe_calls]
-  dsimp only
-  have he : (fun i => (services j seeds p T s i).pk) =
-      fun i => Spec.encPublicKey (keygenAt T (Function.update seeds j s i)).1 :=
-    funext fun _ => (agree _).pk
-  rw [keys_eq, he]
-  exact play_le shape wide j seeds read p T agree s _ _ _ _ _ rfl
-
+      (keygenAt T s).1 (keygenAt T s).2 wins [] a.initial :=
+  leWith full shape wide j seeds read p T (reply_eq T) agree s a b
 
 open QuantumProof.Eager
 

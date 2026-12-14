@@ -102,15 +102,15 @@ theorem batchStep (h : History) {k : ℕ} {F : QReg} (l : Layout B E F k)
   erw [he]
   rfl
 
-variable (shape : KeyShape) (hB : 688 ≤ B) (j : Fin n) (seeds : Fin n → MasterSeed)
+variable (svc : Service) (shape : KeyShape) (hB : 688 ≤ B) (j : Fin n) (seeds : Fin n → MasterSeed)
     (read : Candidate → SignedMessage)
 
 set_option maxHeartbeats 600000 in
 theorem same (h : History) (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E))
     (b : Budget) (t : ℕ) (hl : h.1.log.length + t = signatureLimit)
     (ρ : SubState (Workspace B E)) :
-    narrow v z h.1 (play shape hB j seeds read x b) ρ =
-      massAt v z h (rounds j seeds read v.publicKey x b t) ρ := by
+    narrow v z h.1 (play svc shape hB j seeds read x b) ρ =
+      massAt v z h (rounds svc j seeds read v.publicKey x b t) ρ := by
   induction x generalizing h b t ρ with
   | finish i g =>
     rw [play, rounds]
@@ -186,38 +186,38 @@ variable (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E)) (b : Budg
 
 def onSerial (z : PlantReg signatureLimit L B) :=
   leafMass (spec := gameSpec B) recordReply (SubState.basis z)
-    ((plantRuntime B v).step v.publicKey) (QuantumProof.compile (reduce shape hB j seeds read a b) v.publicKey)
+    ((plantRuntime B v).step v.publicKey) (QuantumProof.compile (reduceWith svc shape hB j seeds read a b) v.publicKey)
     ⟨[]⟩ ((SubState.basis ()).prod (SubState.basis z)) (Stop.score false)
 
 def onRounds (z : PlantReg signatureLimit L B) :=
   leafMass (spec := Batch.spec B) Batch.advance (SubState.basis z)
-    (Batch.real B v) (parallelRun j seeds read a v.publicKey b)
+    (Batch.real B v) (parallelRun svc j seeds read a v.publicKey b)
     start ((SubState.basis ()).prod (SubState.basis z)) (fun h => Stop.score false h.1)
 
 /-- The two compilers can be compared separately at each classical table, even
 when the adversary keeps an entangled workspace across signing requests. -/
-theorem compare (h : ∀ z, onSerial v shape hB j seeds read a b z ≤ onRounds v j seeds read a b z) :
-    (plantRuntime B v).eventMass Outcome.win (reduce shape hB j seeds read a b) ≤
-      Batch.event (toLeafComp (parallelRun j seeds read a v.publicKey b))
+theorem compare (h : ∀ z, onSerial v svc shape hB j seeds read a b z ≤ onRounds v svc j seeds read a b z) :
+    (plantRuntime B v).eventMass Outcome.win (reduceWith svc shape hB j seeds read a b) ≤
+      Batch.event (toLeafComp (parallelRun svc j seeds read a v.publicKey b))
         (fun z => Outcome.win z.2.2.2 z.1.1) (Batch.real B v) := by
   have left := eventMass_eq_sum_basis
     (I := LocalSig.Interp.instruments) (localHistory := fun _ _ h => h)
     (queryHistory := recordReply) (fun b => Outcome.win b.2.2.2 b.1)
     ((plantRuntime B v).step v.publicKey) (Matching.control v v.publicKey)
-    (init B L) (QuantumProof.compile (reduce shape hB j seeds read a b) v.publicKey) ⟨[]⟩
+    (init B L) (QuantumProof.compile (reduceWith svc shape hB j seeds read a b) v.publicKey) ⟨[]⟩
     (SubState.basis ()).posSemidef
   have right := eventMass_eq_sum_basis (spec := Batch.spec B)
     (I := LocalSig.Interp.instruments) (localHistory := fun _ _ h => h)
     (queryHistory := Batch.advance) (fun z => Outcome.win z.2.2.2 z.1.1)
     (Batch.real B v) (Parallel.controls v B) (init B L)
-    (toLeafComp (parallelRun j seeds read a v.publicKey b)) start (SubState.basis ()).posSemidef
+    (toLeafComp (parallelRun svc j seeds read a v.publicKey b)) start (SubState.basis ()).posSemidef
   rw [GameRuntime.eventMass, tsum_eq_single v.publicKey]
   · have hi : (plantRuntime B v).init v.publicKey = init B L := ite_eq_left rfl
     simp only [GameRuntime.run, hi]
     rw [Batch.event, QuantumComp.historyEventMass_eq_branchWeight, DSubInstrument.branchWeight_eq_tsum]
     erw [← runWithRuntimeHistory_eq (spec := Batch.spec B) LocalSig.Interp.instruments
       (fun _ _ h => h) Batch.advance (init B L) (Batch.real B v)
-      (toLeafComp (parallelRun j seeds read a v.publicKey b)) start]
+      (toLeafComp (parallelRun svc j seeds read a v.publicKey b)) start]
     refine le_trans left.le (le_trans ?_ right.ge)
     refine Finset.sum_le_sum fun z _ => mul_le_mul_right ?_ _
     specialize h z
@@ -228,7 +228,7 @@ theorem compare (h : ∀ z, onSerial v shape hB j seeds read a b z ≤ onRounds 
     have hi : (plantRuntime B v).init pk = nullState _ := ite_eq_right hp
     simp [GameRuntime.run, hi, nullState]
 
-theorem agree : onSerial v shape hB j seeds read a b z ≤ onRounds v j seeds read a b z := by
+theorem agree : onSerial v svc shape hB j seeds read a b z ≤ onRounds v svc j seeds read a b z := by
   rw [onSerial, onRounds, compile, parallelRun, leafMass_act_bind, leafMass_act_bind,
     tsum_fintype, Fintype.sum_option, tsum_fintype, Fintype.sum_option]
   simp only [QuantumComp₂.pure_eq, leafMass_pure, Stop.score, Outcome.win, Bool.false_eq_true, ↓reduceIte,
@@ -246,33 +246,33 @@ theorem agree : onSerial v shape hB j seeds read a b z ≤ onRounds v j seeds re
   apply le_of_eq
   refine auxiliary v z (keysAt j v.publicKey seeds)
     (calls_fits hB (keys_bound shape j _ seeds).2)
-    (fun keys => play shape hB j seeds read (a.main fun i => Spec.encPublicKey (keys i)) b)
-    (fun keys => rounds j seeds read v.publicKey (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit)
+    (fun keys => play svc shape hB j seeds read (a.main fun i => Spec.encPublicKey (keys i)) b)
+    (fun keys => rounds svc j seeds read v.publicKey (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit)
     start a.initial ?_
   intro keys h' he
-  exact same v z shape hB j seeds read h' _ b _ (by rw [he]; simp) _
+  exact same v z svc shape hB j seeds read h' _ b _ (by rw [he]; simp) _
 
 open QuantumProof.Routed
 include shape in
 theorem fixed (wf : v.WellFormed)
     (f : Table B L) (hf : ∀ i, f i ∈ allowed v i) :
-    Batch.sourceMass v (toLeafComp (parallelRun j seeds read a v.publicKey b))
+    Batch.sourceMass v (toLeafComp (parallelRun svc j seeds read a v.publicKey b))
       (fun z => Outcome.win z.2.2.2 z.1.1) (SubState.basis f) = 0 := by
   have hp (i : Cell B L) : f i ∉ forbiddenCell v i := Finset.mem_compl.mp (hf i)
   let ctx : Context B L := ⟨v, ⟨f,hp⟩, Terminal.replay _ shape wf, shape⟩
-  refine Eq.trans ?_ (run_safe j seeds read ctx a b start (SubState.basis ()) rfl .empty)
+  refine Eq.trans ?_ (run_safe svc j seeds read ctx a b start (SubState.basis ()) rfl .empty)
   refine tsum_congr fun z => ?_
   simp only [Stop.score, Bool.false_eq_true, ↓reduceIte, mul_ite, mul_one, mul_zero]
   rfl
 
 
 open QuantumProof.AllHistory QuantumProof.Certificate QuantumProof.Ledger
-theorem cut (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
+theorem cutWith (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
     (hc : AllHistory.Certified 4 2 c) :
-    P_cut (reduce shape hB j seeds read a b) L ≤ ENNReal.ofReal
-      ((Batch.weight (depth n b + 812) (work n b + 812) * (c/2) : ℚ) : ℝ) := by
-  let d := depth n b + 812
-  let Q := work n b + 812
+    P_cut (reduceWith svc shape hB j seeds read a b) L ≤ ENNReal.ofReal
+      ((Batch.weight (depthWith svc n b + 812) (workWith svc n b + 812) * (c/2) : ℚ) : ℝ) := by
+  let d := depthWith svc n b + 812
+  let Q := workWith svc n b + 812
   let w := (d : ℚ) * ((1 : ℚ) / 2^144 * Q)
   have hw0 : 0 ≤ w := by unfold w; positivity
   have he : Batch.weight d Q * (c / 2) = w * c := by unfold w Batch.weight; ring
@@ -285,12 +285,12 @@ theorem cut (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
     exact mul_le_mul_of_nonneg_left hc hw0
   intro t ω
   let u := visibleOf t ω
-  let x := toLeafComp (parallelRun j seeds read a u.publicKey b)
+  let x := toLeafComp (parallelRun svc j seeds read a u.publicKey b)
   have h := Batch.event_le_of_fixed u x (fun z => Outcome.win z.2.2.2 z.1.1)
-    shape (density u shape life) (run_budget j seeds read shape a _ b .rounds)
-    (run_budget j seeds read shape a _ b .points)
-    (fixed u shape j seeds read a b (visibleOf_wellFormed t ω))
-  refine (compare u shape hB j seeds read a b (fun z => agree u z shape hB j seeds read a b)).trans (h.trans ?_)
+    shape (density u shape life) (run_budget svc j seeds read shape a _ b .rounds)
+    (run_budget svc j seeds read shape a _ b .points)
+    (fixed u svc shape j seeds read a b (visibleOf_wellFormed t ω))
+  refine (compare u svc shape hB j seeds read a b (fun z => agree u z svc shape hB j seeds read a b)).trans (h.trans ?_)
   refine (mul_le_mul_right (mul_le_mul_left (rate_le u shape life) _) _).trans_eq ?_
   change (d : ℝ≥0∞) * (_ * (Q : ℝ≥0∞)) = _
   have hpos : 0 ≤ (allCost 4 2 (ledger u.tape) : ℝ) := by
@@ -304,6 +304,13 @@ theorem cut (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
   push_cast
   ring
 
+
+theorem cut (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
+    (hc : AllHistory.Certified 4 2 c) :
+    P_cut (reduce shape hB j seeds read a b) L ≤ ENNReal.ofReal
+      ((Batch.weight (depth n b + 812) (work n b + 812) * (c/2) : ℚ) : ℝ) :=
+  by simpa only [reduce, work, workWith, depth, depthWith, full] using
+    cutWith full shape hB j seeds read a b life hw hc
 
 end
 end leanSphincs.QuantumBytes.Many

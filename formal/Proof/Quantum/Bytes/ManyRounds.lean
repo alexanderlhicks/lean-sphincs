@@ -34,7 +34,7 @@ def basis (B : ℕ) (W : QReg) : QueryImpl HashesSpec (QComp (Batch.spec B) W W)
         ((windowPort B .shake b, 0) : Port B × ShakeOutput)
         fun (o : Port B × ShakeOutput) _ => o.2⟩
 
-variable (j : Fin n) (seeds : Fin n → MasterSeed) (read : Candidate → SignedMessage)
+variable (svc : Service) (j : Fin n) (seeds : Fin n → MasterSeed) (read : Candidate → SignedMessage)
 
 def rounds (pk : PublicKey) : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E) →
     Budget → ℕ → QComp (Batch.spec B) (RoundWorkspace B E) (RoundWorkspace B E) Outcome
@@ -50,7 +50,7 @@ def rounds (pk : PublicKey) : QuantumBytes.Program (Fin n) (Wire B) (Workspace B
           | .overflow => pure .overflow
         else pure .lost
       else
-        ((reply (seeds i) (Spec.decMessage m)).toQuantumAt (basis B (RoundWorkspace B E))).bind
+        ((svc.run (seeds i) (Spec.decMessage m)).toQuantumAt (basis B (RoundWorkspace B E))).bind
           fun z => rounds pk (next (z.map Spec.encSignature)) b.request t
     else pure .lost
   | @QuantumBytes.Program.batch _ _ _ _ k F l next, b, t =>
@@ -70,7 +70,7 @@ def parallelRun (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
   (QComp.act ((prepare a.initial).complete (restState _))).bind fun (o : Option Unit) => match o with
     | none => pure .lost
     | some _ => ((keysAt j pk seeds).toQuantumAt (basis B (RoundWorkspace B E))).bind fun keys =>
-        rounds j seeds read pk (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit
+        rounds svc j seeds read pk (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit
 
 theorem basis_budget (W : QReg) (r : Resource) (i : HashesSpec.Domain) :
     (basis B W i).IsQueryChargeBound r.charge 1 := by
@@ -79,8 +79,8 @@ theorem basis_budget (W : QReg) (r : Resource) (i : HashesSpec.Domain) :
 
 theorem rounds_budget (shape : KeyShape) (pk : PublicKey)
     (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) (b : Budget) (t : ℕ) (r : Resource) :
-    (rounds j seeds read pk x b t).IsQueryChargeBound r.charge
-      (r.cap b + b.requests * replyCost + 812) := by
+    (rounds svc j seeds read pk x b t).IsQueryChargeBound r.charge
+      (r.cap b + b.requests * svc.limit + 812) := by
   induction x generalizing b t with
   | finish i g =>
     rw [rounds]
@@ -111,7 +111,7 @@ theorem rounds_budget (shape : KeyShape) (pk : PublicKey)
     rw [rounds]
     split
     · rename_i h
-      have he : b.request.requests * replyCost + replyCost = b.requests * replyCost := by
+      have he : b.request.requests * svc.limit + svc.limit = b.requests * svc.limit := by
         rw [← Nat.succ_mul, show b.request.requests.succ = b.requests by
           unfold Budget.request; dsimp; omega]
       have hr : r.cap b.request = r.cap b := by cases r <;> rfl
@@ -123,16 +123,19 @@ theorem rounds_budget (shape : KeyShape) (pk : PublicKey)
           have hz : r.charge (.inl (.sign (Spec.decMessage m))) = 0 := by cases r <;> rfl
           rw [hz] at call
           refine (QuantumComp₂.isQueryChargeBound_bind call (m := r.cap b.request +
-            b.request.requests * replyCost + 812) ?_).mono (by omega)
+            b.request.requests * svc.limit + 812) ?_).mono (by omega)
           rintro (_ | _)
           all_goals first | exact ih _ _ _ | exact QuantumComp.isQueryChargeBound_pure _ _ _
         · exact QuantumComp.isQueryChargeBound_pure _ _ _
       · refine (QuantumComp₂.isQueryChargeBound_bind
           (OracleComp.isQueryChargeBound_toQuantumAt (m := 1) (basis_budget _ r)
-            (reply_bound _ _)) (fun z => ih (z.map Spec.encSignature) b.request t)).mono ?_
+            (svc.bound _ _)) (fun z => ih (z.map Spec.encSignature) b.request t)).mono ?_
         simp only [Nat.mul_one]
         omega
     · exact QuantumComp.isQueryChargeBound_pure _ _ _
+
+def depthWith (n : ℕ) (b : Budget) : ℕ :=
+  (n-1) * keyCost + (b.rounds + b.requests * svc.limit)
 
 def depth (n : ℕ) (b : Budget) : ℕ :=
   (n-1) * keyCost + (b.rounds + b.requests * replyCost)
@@ -140,15 +143,15 @@ def depth (n : ℕ) (b : Budget) : ℕ :=
 theorem run_budget (shape : KeyShape)
     (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
     (pk : PublicKey) (b : Budget) (r : Resource) :
-    (parallelRun j seeds read a pk b).IsQueryChargeBound r.charge
-      ((n-1) * keyCost + (r.cap b + b.requests * replyCost) + 812) := by
+    (parallelRun svc j seeds read a pk b).IsQueryChargeBound r.charge
+      ((n-1) * keyCost + (r.cap b + b.requests * svc.limit) + 812) := by
   rw [parallelRun, QComp.isQueryChargeBound_act_bind_iff]
   rintro (_ | _)
   · exact QuantumComp.isQueryChargeBound_pure _ _ _
   refine (QuantumComp₂.isQueryChargeBound_bind
     (OracleComp.isQueryChargeBound_toQuantumAt (m := 1) (basis_budget _ r)
       (keys_bound shape j pk seeds).1)
-    (fun keys => rounds_budget j seeds read shape pk _ b signatureLimit r)).mono ?_
+    (fun keys => rounds_budget svc j seeds read shape pk _ b signatureLimit r)).mono ?_
   simp [add_assoc]
 
 open QuantumProof.Hybrid QuantumProof.Routed ByteQrom.RoundReplay
@@ -184,7 +187,7 @@ theorem basis_safe {W : QReg} {α : Type} (o : OracleComp HashesSpec α)
 
 theorem rounds_safe (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E))
     (b : Budget) (t d : ℕ) (left : d + t ≤ signatureLimit) :
-    Safe c d (rounds j seeds read c.v.publicKey x b t) := by
+    Safe c d (rounds svc j seeds read c.v.publicKey x b t) := by
   induction x generalizing b t d with
   | finish i g =>
     rw [rounds]
@@ -215,12 +218,12 @@ theorem rounds_safe (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E))
     · exact ih i b _ _ left
 
 theorem run_safe (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
-    (b : Budget) : Safe c 0 (parallelRun j seeds read a c.v.publicKey b) := by
+    (b : Budget) : Safe c 0 (parallelRun svc j seeds read a c.v.publicKey b) := by
   rw [parallelRun]
   refine act c _ _ ?_
   rintro (_ | _)
   · exact ret c .lost (fun _ => rfl)
-  exact basis_safe c _ _ fun _ => rounds_safe j seeds read c _ _ _ _ (by simp)
+  exact basis_safe c _ _ fun _ => rounds_safe svc j seeds read c _ _ _ _ (by simp)
 
 end
 end leanSphincs.QuantumBytes.Many

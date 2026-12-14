@@ -331,6 +331,34 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.ByteQrom.automated_chord_work80_depth60
 
+/-- info: 'leanSphincs.QuantumBytes.hashMass_singleton' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.hashMass_singleton
+
+/-- info: 'leanSphincs.QuantumBytes.signer_window' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.signer_window
+
+/-- info: 'leanSphincs.QuantumBytes.parallel_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.parallel_eq
+
+/-- info: 'leanSphincs.QuantumBytes.signer_scheme' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.signer_scheme
+
+/-- info: 'leanSphincs.QuantumBytes.gate_answer' depends on axioms: [Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.gate_answer
+
+/-- info: 'leanSphincs.QuantumBytes.revisit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.revisit
+
+/-- info: 'leanSphincs.QuantumBytes.permutation_partition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.permutation_partition
+
 open Lean in
 run_cmd do
   let env ← getEnv

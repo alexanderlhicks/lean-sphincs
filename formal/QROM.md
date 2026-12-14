@@ -17,6 +17,37 @@ In `leanSphincs.ByteQrom`, use the profile prefix and `root_64`,
 [parallel guide](QROM-PARALLEL.md) for the resource formulas.
 Run `python3 -B scripts/qrom_frontier.py` here for independent arithmetic checks.
 
+## Oracle and user interface
+
+[Experiment](Proof/Quantum/Bytes/Experiment.lean) takes a reversible query gate,
+a family of signers and a finite workspace. The strategy sees every public key.
+A request names one user. The aggregate request cap applies on the realized
+branch and every log must respect the profile lifetime at success. A failed
+request still appends an entry. The forgery names its target at the end.
+Only a matching successful reply under that target prevents freshness.
+
+[HashExperiment](Proof/Quantum/Bytes/HashExperiment.lean) samples independent
+seeds and one tagged hash table. For a single user, `hashMass_singleton` proves
+equality with the original byte game. The two 2^60-round certificates are
+checked through this equality in [StatementsCheck](StatementsCheck.lean).
+[Window](Proof/Quantum/Bytes/Window.lean) proves that two tables agreeing on
+inputs of length at most 688 bytes give identical honest public keys, signing
+replies and verification decisions even if their windows differ. This says
+nothing about changing longer inputs that an adversary can query directly.
+
+[PermutationExperiment](Proof/Quantum/Bytes/PermutationExperiment.lean)
+samples one uniform permutation of the 1600-bit state, shared by all users.
+A lane keeps a coherent direction bit and a 1600-bit address and XORs the
+forward or inverse image into a separate accumulator. `gate_answer` and
+`signer_scheme` relate both sides to the same fixed permutation handler.
+`revisit` checks an arbitrary batch repeated around a classical request, with
+unchanged layout, no intervening quantum operation and explicit budget charges.
+`permutation_partition` splits the winning probability exactly by target user.
+
+**Scope.** Neither the partition nor the fixed-permutation checks give a
+numerical security estimate for the permutation game or for multiple keys.
+Applying the hash estimates to either requires a separate reduction.
+
 ## Serial half-success certificates
 
 [Statements/QuantumSecurity.lean](Statements/QuantumSecurity.lean) proves the following bounds

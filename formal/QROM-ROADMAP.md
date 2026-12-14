@@ -37,35 +37,34 @@ The total point budget alone does not imply equal work in each block.
 Also bound scan overflow and coverage using the number of requests actually
 permitted. Compare at full lifetimes and at zero and one request.
 
-### P4. Define the common resource interface
+### P4. Common resource interface
 
-Preserve the byte transcript, failure, replay and overrun rules. Parameterize
-the direct call by an oracle and an explicit register layout. Show a specialization
-equals the certified hash game, including entangled spectator memory. Prove
-resource conversions for any change of register or query convention. Include an
-extension-independence theorem for the finite hash window. See the input-length
-lemmas in [the game guide](QROM.md).
+[Experiment](Proof/Quantum/Bytes/Experiment.lean) and
+[HashExperiment](Proof/Quantum/Bytes/HashExperiment.lean) establish the
+one-key specialization and the lane decomposition. [Window](Proof/Quantum/Bytes/Window.lean)
+settles independence of honest byte outputs from the remainder of the table.
+Require an explicit resource conversion for any new register convention.
 
 ### P5. Shared random permutation
 
-Use one uniform permutation of the 1600-bit Keccak state throughout
-`Spec.scheme`. A lane XORs the forward or inverse image into a response
-register, with coherent direction choice. Start with the permutation model
-in [VCVio #1509](https://github.com/Verified-zkEVM/VCVio/pull/1509). Establish
-a batch unitary and a mixed-direction test across a signing request, then
-prove adaptive composition, fixed-table rejection and the full probability
-bound. Charge absorption, padding, squeezing, inverse access, honest work and
-any simulation losses explicitly. A hash call and a permutation call can have
-different costs. A theorem for the ideal permutation still requires a separate
-assumption to apply to a concrete permutation.
+[PermutationExperiment](Proof/Quantum/Bytes/PermutationExperiment.lean) defines
+the shared bidirectional XOR game, relates it to the byte scheme and proves a
+repeated-batch identity around a signing request. The next obligation is to
+bound distinguishing loss for the *joint* process, including inverse calls,
+sponge absorption, padding, squeezing, signing and final verification.
+A fixed permutation identity alone does not supply this probability estimate.
+Check compatibility with [VCVio #1509](https://github.com/Verified-zkEVM/VCVio/pull/1509)
+before using its permutation lemmas. Preserve coherent direction choice,
+adaptive rounds and the actual cost of simulating each batch. Concrete Keccak
+would still require an assumption outside the ideal-permutation theorem.
 
 ### P6. Multiple users
 
-Sample independent seeds and share the oracle. Specify key selection, whether
-requests are capped per key or in aggregate, and which logs determine freshness.
-Prove the single-key specialization. Account for the oracle work of simulating
-other users before taking a union bound. Seek a shared-history argument to
-avoid multiplying terms independent of the targeted key.
+The game samples independent seeds with a shared oracle, a global request
+cap and a per-key lifetime. Freshness is per target. The exact sum over
+final targets follows from `experiment_partition`. Next, bound each summand
+by simulating the other users, including all key generation and signing costs.
+Seek a shared-history argument to avoid multiplying costs common to all targets.
 
 ### P7. Audit and release
 

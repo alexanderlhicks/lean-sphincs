@@ -1007,3 +1007,29 @@ example : advantage .automated a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (445
   automated_chord_work80_depth60 a s
 
 end
+
+/-! ## The indexed interface with one key -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+attribute [local instance] standardUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary Unit (Wire B) (QuantumGame.Workspace B E)) (s : ℕ)
+
+example : hashMass .standard a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (453353933 / 10^9) := by
+  rw [hashMass_singleton]
+  exact standard_chord_work80_depth60 a.erase s
+
+end
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+attribute [local instance] automatedUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+    (a : Adversary Unit (Wire B) (QuantumGame.Workspace B E)) (s : ℕ)
+
+example : hashMass .automated a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (445253447 / 10^9) := by
+  rw [hashMass_singleton]
+  exact automated_chord_work80_depth60 a.erase s
+
+end

@@ -58,7 +58,11 @@ repeated-batch identity around a signing request. [InPlace](Proof/Quantum/Bytes/
 to directed in-place access with twice the points and rounds, preserving
 width and signing limits. [PermutationCost](Proof/Quantum/Bytes/PermutationCost.lean)
 proves the metered experiment agrees exactly at a sufficient joint allowance
-for key generation, signing, verification and direct calls. The [dependency
+for key generation, signing, verification and direct calls. The automated
+profile needs at most 12,884,973,182 permutation calls per signature. A
+[shorter allowance](QROM-PARALLEL.md#shorter-signing-allowances) costs one
+exceptional probability over all users. Bounding that probability at a
+useful cutoff remains open. The [dependency
 review](QROM-PARALLEL.md#outstanding-library-and-proof-obligations) records the
 three unfinished target theorems at the reviewed VCVio revision.
 

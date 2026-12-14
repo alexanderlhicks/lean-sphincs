@@ -503,6 +503,26 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.Meter.metered_eq
 
+/-- info: 'leanSphincs.QuantumBytes.Program.eval_le_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Program.eval_le_trace
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.automated_sign_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.automated_sign_le
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.automated_metered_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.automated_metered_eq
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.permutation_le_metered_add_tail' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.permutation_le_metered_add_tail
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.signingTail_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.signingTail_eq_zero
+
 open Lean in
 run_cmd do
   let env ← getEnv

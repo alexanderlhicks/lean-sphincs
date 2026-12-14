@@ -279,9 +279,36 @@ users × keygenCalls + min(points, rounds × width) + requests × 17179940477 + 
 preserves the original winning probability. Each standard key costs 565,258
 permutation calls and each automated key 144,703,488. The per-request ceiling
 includes the full four searches of 2^32 attempts and 71,293 further calls.
+In the automated profile, the top tree keeps all 2^18 leaves. The byte
+signer therefore accepts the first digest regardless of the permutation.
+`Meter.automated_metered_eq` reduces the per-request ceiling to
+12,884,973,182 = 71,293 + 1 + 3 × 2^32. This counts actual sponge
+calls in the byte scheme. The QROM simulation separately uses a
+conservative upper bound for the typed signer.
+
 The verifier ceiling is 829 permutations. The 812 used in the hash game
 counts a different resource. These are worst-case work bounds. The depth
 counter covers the direct batches alone.
+
+### Shorter signing allowances
+
+For a ceiling c, `Meter.signingTail` is the probability over the shared
+permutation and the independent seeds that some user has some message whose
+signature computation costs more than c, including a failed computation.
+For f at least the joint allowance above with c in place of 17179940477,
+`Meter.permutation_le_metered_add_tail` proves
+
+```text
+permutationAdvantage ≤ metered success with fuel f + signingTail
+```
+
+On each sample outside this event, all adaptive replies fit the allowance.
+On the event, the sum of accepted branch masses is at most the initial trace.
+This charges the exceptional probability once across all targets. The counter
+still pools fuel and runs the original algorithm. There is no independence
+assumption on messages or signing replies. The event ranges over *all*
+messages and can overestimate the loss. A useful estimate below the proven
+worst-case ceilings and a joint quantum sponge comparison remain open.
 
 ### Outstanding library and proof obligations
 

@@ -1192,6 +1192,17 @@ example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) (f : ℕ)
   apply Meter.metered_eq
   rwa [Meter.allowance, Meter.constants.2.2.1, Meter.constants.2.2.2]
 
+example (a : Adversary I Lane A) (b : Budget) (f : ℕ)
+    (h : Fintype.card I * 144703488 + (b.total + b.requests * 12884973182 + 829) ≤ f) :
+    Meter.metered .automated a b f = permutationAdvantage .automated a b :=
+  Meter.automated_metered_eq a b f h
+
+example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) (c f : ℕ)
+    (h : Fintype.card I * Spec.keygenCalls p.b + (b.total + b.requests * c + 829) ≤ f) :
+    permutationAdvantage p a b ≤ Meter.metered p a b f + Meter.signingTail I p c := by
+  apply Meter.permutation_le_metered_add_tail
+  rwa [Meter.constants.2.2.2]
+
 end
 
 /-! ## Parallel multi-user bounds -/

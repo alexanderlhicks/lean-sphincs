@@ -12,8 +12,8 @@ public import Proof.Quantum.Numerics
 /-!
 # Compiling byte adversaries into the typed game
 
-The compiler enforces the resource limits along each branch. On overrun it may
-return a dummy candidate, since the byte game has already assigned zero win mass.
+The compiler enforces the resource limits along each branch. On overrun a local instrument with no
+outcomes assigns zero mass to every continuation.
 For each fixed table and seed, it preserves the full quantum substate, the encoded
 signing history and every successful fresh forgery.
 -/
@@ -24,7 +24,7 @@ open scoped ENNReal
 namespace leanSphincs.ByteQrom
 open QuantumGame QuantumProof
 section
-variable [Params] {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+variable [Params] {B : ℕ} {E : Type} [Fintype E]
 
 def ask (m : Request) : OracleComp (HashWorld + SigningSpec) (Option Signature) :=
   liftM ((HashWorld + SigningSpec).query (.inr (Spec.decMessage m))) >>= pure
@@ -41,7 +41,21 @@ theorem ask_cost (m : Request) :
   exact ⟨⟨Or.inl id, fun _ => isQueryBoundP_pure _ _ _⟩,
     ⟨Or.inr Nat.one_pos, fun _ => isQueryBoundP_pure _ _ _⟩⟩
 
-variable (read : Candidate → SignedMessage)
+/-- A rejected operation has no outcomes and consumes no direct or signing queries. -/
+noncomputable def serialLoss : Program B E :=
+  .act (n := 0) SubInstrument.fail Fin.elim0
+
+theorem serialLoss_within (q s : ℕ) : (serialLoss (B := B) (E := E)).Within q s :=
+  fun i => i.elim0
+
+theorem serialLoss_evalAt (T : AnalysisDom B → ShakeOutput) (H : Port B → ShakeOutput)
+    (pk : PublicKey) (sk : Seeded.SecretKey)
+    (event : SignedMessage → QueryLog SigningSpec → Bool → ℝ≥0∞)
+    (log : QueryLog SigningSpec) (ρ : SubState (Workspace B E)) :
+    (serialLoss (B := B) (E := E)).evalAt T H pk sk event log ρ = 0 := by
+  simp [serialLoss, Program.evalAt]
+
+variable [DecidableEq E] (read : Candidate → SignedMessage)
 
 noncomputable def Strategy.compile : Strategy B E → Budget → Program B E
   | .finish g, _ => .finish (read g)
@@ -49,11 +63,11 @@ noncomputable def Strategy.compile : Strategy B E → Budget → Program B E
       if 0 < b.requests then
         .block (ask m) (ask_fits m) fun z =>
           (next (z.map Spec.encSignature)).compile b.request
-      else .finish (read (m, []))
+      else serialLoss
   | @Strategy.batch _ _ _ _ k _ l next, b =>
       if b.permits k then
         Serial.slots l (next.compile (b.spend k)) (List.finRange k)
-      else .finish (read (Vector.replicate Spec.MSG_LEN 0, []))
+      else serialLoss
   | .act op next, b => .act op fun i => (next i).compile b
 
 theorem Strategy.within (x : Strategy B E) (b : Budget) :
@@ -66,7 +80,7 @@ theorem Strategy.within (x : Strategy B E) (b : Budget) :
     · rename_i h
       exact ⟨0, Nat.zero_le _, 1, h, (ask_cost m).1, (ask_cost m).2, fun z =>
         ih (z.map Spec.encSignature) b.request⟩
-    · trivial
+    · exact serialLoss_within _ _
   | @batch k F l next ih =>
     rw [compile]
     split
@@ -76,7 +90,7 @@ theorem Strategy.within (x : Strategy B E) (b : Budget) :
       · rw [List.length_finRange]; omega
       · rw [List.length_finRange]
         exact (ih (b.spend k)).mono (by omega)
-    · trivial
+    · exact serialLoss_within _ _
   | act op next ih => exact fun i => ih i b
 
 theorem Strategy.le_eval (p : Spec.Profile) (T : AnalysisDom B → ShakeOutput) (seed : MasterSeed)

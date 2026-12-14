@@ -7,6 +7,13 @@ local gates. It need not equal the number of physical computers or circuit depth
 
 ## What is proved
 
+[ParallelQuantumSecurity](Statements/ParallelQuantumSecurity.lean) proves a
+single-key work and depth bound for both profiles, with no compiler or
+reduction premise. The two combined_le theorems take the minimum of the
+serial and parallel bounds for the same byte experiment. At full width P,
+the direct search contribution scales as P d². The formula below includes
+verification and the remaining costs.
+
 * [ByteQuantumSecurity](Statements/ByteQuantumSecurity.lean) uses the serial theorem
   at the effective point cap. For full batches its leading quadratic term scales as
   `(Pd)²`. The numerical cutoffs apply to points.
@@ -27,20 +34,99 @@ local gates. It need not equal the number of physical computers or circuit depth
   serial simulation. Its small-`p` transition coefficient is about four, compared
   with two in the sharper single-cell lemma.
 
-## Remaining obligations
+## Structural theorem for adaptive batches
 
-1. Connect the batch operators to the actual tagged XOR layouts and the history
-   simulation. Establish the uniform hidden-register factorization at each charged
-   comparison on the reference run, including adaptive signing, and transport the
-   signing exchange and FORS ledger through batched access. Keep point costs for
-   occupancy and account separately for the 812 final verification calls.
-2. Accumulate costs across adaptive rounds. For widths `kᵢ`, Cauchy–Schwarz suggests
-   `(∑ √kᵢ)² ≤ d ∑ kᵢ ≤ d min(Q, Pd)`. This motivates a leading term proportional
-   to `d min(Q, Pd) / 2^144`. A proof must handle branches, variable widths, the
-   secret comparison, overflow and the disclosure tail. In particular, a fixed
-   tail allowance can dominate the estimate at small budgets. Retain the independent
-   serial bound when it is tighter.
-3. A quantum random permutation theorem needs one shared permutation and its
+[Batch.structural](Proof/Quantum/Hops/BatchLedger.lean) bounds the mean mass of
+an event in the planted experiment, averaging over the actual tape and visible
+seed laws. Write D and W for the internal round and point caps. The result is
+
+```
+mean planted event mass ≤ τ + 2 c D W / 2^144.
+```
+
+The two existing ledger certificates give (τ, 2c) = (0.0023953, 12.02928)
+for standard and (0.0002836, 12.03938) for automated. The price comparison
+uses an upper bound of twice the serial coefficient to reuse the existing
+conditional mean certificate. The exceptional tape term is charged once.
+The theorem requires pathwise budgets and rejection for each fixed allowed
+table on good tapes. The byte compiler discharges both
+requirements below.
+
+* [ParallelRoutes](Proof/Quantum/Hops/ParallelRoutes.lean) groups the XOR lanes
+  and handles Keccak truncation and SHAKE responses. The row estimate works
+  with a single hidden table shared across the batch.
+* [BatchReference](Proof/Quantum/Hops/BatchReference.lean) extends the embedded
+  operation to a unitary and relates its difference to the trace estimate.
+* [BatchRuntime](Proof/Quantum/Hops/BatchRuntime.lean) uses one port per width
+  alongside the original serial, signing and verification ports. The simulation
+  preserves the embedding across the whole adaptive program. The fixed-table
+  reduction uses dephasing only for calculating the source event probability.
+* [HistoryPointBound](Proof/Quantum/Generic/HistoryPointBound.lean) sums point
+  costs on the source execution. VCVio's rank enumeration and cutoff plus
+  Cauchy–Schwarz bound the sum of root costs by the square root of D times
+  the total squared cost. This permits entangled inputs and adaptive widths.
+
+## Application to byte strategies
+
+[RoundCompiler](Proof/Quantum/Bytes/RoundCompiler.lean) keeps each coherent
+batch intact and compiles the terminal verifier as serial calls. With
+`w = min(Q, Pd)`, the internal caps are `D = d + 812` and `W = w + 812`.
+A zero-width batch uses one round and zero points. The public budgets exclude
+verification. [RoundReplay.planted](Proof/Quantum/Bytes/RoundReplay.lean)
+proves fixed-table rejection and the averaged bound above for this compiler.
+This result has no remaining rejection or query-cost hypotheses.
+
+[ParallelTransfer](Proof/Quantum/Bytes/ParallelTransfer.lean) uses the serial
+secret comparison, signing exchange and overflow theorem, charging total
+points for these steps. For `q = max(1,w)`, signing lifetime S and interval
+length L, the upper bound on public byte success is
+
+```
+(√(τ + 2 c D W / 2^144 + overflow + √(2 S q L / 2^144)) + 2 q / 2^128)².
+```
+
+[Endpoint](Proof/Quantum/Bytes/Endpoint.lean) proves that clipping requests to
+the profile lifetime preserves success. It uses VCVio's eventMass_eq_sum_basis
+on both compilers. The private table acts as a classical control even during
+a coherent batch. This step leaves the adversary's state untouched. The
+theorems standard_of_fixed and automated_of_fixed require only the Fixed
+comparison for requests within the lifetime.
+
+### Numerical certificates at fixed total work
+
+[ParallelExamples](Proof/Quantum/Bytes/ParallelExamples.lean) bounds the full
+parallel formula above using rational upper bounds for both square roots. Each
+row allows 2^80 direct query points and the full signing lifetime.
+
+| Maximum rounds | Maximum width | Standard upper bound | Automated upper bound |
+|---:|---:|---:|---:|
+| 2^40 | 2^40 | < 0.002414 | < 0.000287 |
+| 2^59 | 2^21 | < 0.379 | < 0.377 |
+
+The table includes the verifier, exceptional signing tapes, scan overflow,
+signing exchange and secret disconnection. At 2^40 rounds the exceptional
+tape terms account for most of the bound in both profiles.
+
+## Compiler agreement
+
+[Alignment](Proof/Quantum/Bytes/Alignment.lean) proves Fixed for every byte
+strategy and decoding function. On each basis table the current log determines
+the oracle answers. It stays constant between lanes. Conjugating each wide
+call by the high-bit swaps restores the auxiliary register, then VCVio's slot
+permutation identity equates the resulting narrow calls with a single batch.
+The proof tracks the entire workspace and the post-measurement substate.
+Extra outcomes from completing local instruments lose. Both compilers reject
+overruns and preserve every signing reply, including failed searches.
+A simultaneous induction over verifier calls shows that both return the
+same win mass. No simulation of the signing oracle by a public hash query is
+required.
+
+## Further work
+
+1. Preserve the independent serial bound and improve the exceptional-tape
+   estimate. The fixed tail can dominate small probabilities even after
+   replacing quadratic work by depth times work.
+2. A quantum random permutation theorem needs one shared permutation and its
    inverse. Specify whether the interface is XOR or in-place and whether direction
    is coherently selected per lane. Account for sponge absorption, squeezing and
    all permutation calls. Either prove the scheme directly in that model or prove
@@ -76,3 +162,18 @@ imported. The other branches are candidates for follow-up.
   [#1511](https://github.com/Verified-zkEVM/VCVio/pull/1511) and [#1512](https://github.com/Verified-zkEVM/VCVio/pull/1512) give compressed-oracle collision and
   multi-target preimage results. The reviewed branches do not supply an end-to-end
   shared-sponge comparison for this adaptive signing game.
+
+
+## VCVio follow-up
+
+The generic comparison uses HistoryPotential’s tsum_rankPrefix_branchWeight_eq
+(the declaration is in Quantum.QuantumRuntime), StopBeforeQuery's selected
+rank cutoff, HistorySimulation, HistoryEventHybrid and Foundations.Hybrid.
+The local HistoryPointBound theorem is a candidate for upstreaming. The pin
+does not expose a single combined theorem for history simulation with both
+point and round budgets. The occupancy and signing probes in #1516 include
+occupancy_batch_queryStep and batch_then_sign_mean. For a native parallel
+exchange proof these need a library interface compatible with the retiring
+message mask and the scheme's stop and replay rules.
+
+[VCVio #1532](https://github.com/Verified-zkEVM/VCVio/pull/1532) gives an exact miss probability for distinct fresh keys in a classical lazy table. It can certify signing scan overflow once freshness and distinctness have been established. The comparison for a quantum adversary that queries a cell before and after disclosure still uses the signing-exchange theorem.

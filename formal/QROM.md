@@ -68,8 +68,11 @@ per lane. Set `Q = min(points, rounds × width)`.
 | `standard_refined` | `automated_refined` | Common-budget fractions in the first table |
 | `standard_lt_half` | `automated_lt_half` | Below one half through each profile's cutoff |
 
-These are total-work guarantees. The [parallel proof notes](QROM-PARALLEL.md) separate
-the single-batch estimates from the open depth-sensitive and permutation results.
+[ParallelQuantumSecurity](Statements/ParallelQuantumSecurity.lean) gives an independent
+depth-sensitive guarantee. The combined bounds take the minimum of both estimates.
+At 2^80 total calls with 2^40 rounds of width 2^40, forgery probability is below
+0.002414 for standard and 0.000287 for automated. The [parallel proof notes](QROM-PARALLEL.md)
+give the complete formula, the compiler comparison and the separate permutation question.
 
 ## Proof map
 
@@ -137,6 +140,7 @@ python3 -B scripts/qrom_bounds.py
 
 The default build includes
 [StatementsCheck](StatementsCheck.lean), [AxiomsCheck](AxiomsCheck.lean) and the tests. The
-sixteen public QROM security theorems use only `propext`, `Classical.choice` and `Quot.sound`. Lean checks the
+public serial and parallel QROM security theorems use only `propext`, `Classical.choice` and `Quot.sound`. Lean checks the
 rational certificates in the kernel. The independent Python check encloses the 4096-block
 formula by directed rounding at the common budget, each individual budget and one query beyond.
+It also checks both profiles at 2^80 total queries and depths 2^40 and 2^59.

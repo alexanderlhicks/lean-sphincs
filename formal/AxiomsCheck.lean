@@ -135,6 +135,66 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms AllowedTable.Parallel.lanes_trace_le
 
+/-- info: 'leanSphincs.QuantumProof.Batch.event_le_of_fixed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.Batch.event_le_of_fixed
+
+/-- info: 'leanSphincs.QuantumProof.Batch.structural' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.Batch.structural
+
+/-- info: 'leanSphincs.ByteQrom.RoundReplay.planted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.RoundReplay.planted
+
+/-- info: 'leanSphincs.ByteQrom.Parallel.compare' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.Parallel.compare
+
+/-- info: 'leanSphincs.ByteQrom.Parallel.standard_of_fixed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.Parallel.standard_of_fixed
+
+/-- info: 'leanSphincs.ByteQrom.Parallel.automated_of_fixed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.Parallel.automated_of_fixed
+
+/-- info: 'leanSphincs.ByteQrom.Parallel.fixed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.Parallel.fixed
+
+/-- info: 'leanSphincs.ByteQrom.standard_parallel_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_parallel_le
+
+/-- info: 'leanSphincs.ByteQrom.standard_combined_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_combined_le
+
+/-- info: 'leanSphincs.ByteQrom.standard_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.standard_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_work80_depth59
+
+/-- info: 'leanSphincs.ByteQrom.automated_parallel_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_parallel_le
+
+/-- info: 'leanSphincs.ByteQrom.automated_combined_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_combined_le
+
+/-- info: 'leanSphincs.ByteQrom.automated_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.automated_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_work80_depth59
+
 open Lean in
 run_cmd do
   let env ← getEnv

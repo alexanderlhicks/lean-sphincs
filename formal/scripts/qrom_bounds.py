@@ -1,7 +1,7 @@
-"""Cross-check the 4096-block Lean QROM certificates by directed rounding.
+"""Cross-check the serial and parallel Lean QROM certificates by directed rounding.
 
 The proof uses kernel arithmetic in Proof/Quantum/Hops/Certified.lean.
-This script only checks the published formula and the adjacent query budgets.
+The parallel examples use Proof/Quantum/Bytes/ParallelExamples.lean.
 """
 
 from fractions import Fraction as F
@@ -45,6 +45,17 @@ def estimate(profile, q, upper):
     return (endpoint(inner, upper, root=True) + F(2 * q, 2**128))**2
 
 
+def parallel_estimate(profile, points, rounds, width, upper):
+    """Enclose the complete byte-game bound, including signing and verifier costs."""
+    slots, scan_width, overflow, tau, coeff, _, _ = profile
+    work = min(points, rounds * width)
+    q = max(1, work)
+    structural = 2 * coeff * (rounds + 812) * (work + 812) / D
+    scan = endpoint(F(2 * slots * q * scan_width, D), upper, root=True)
+    inner = tau + structural + overflow + scan
+    return (endpoint(inner, upper, root=True) + F(2 * q, 2**128))**2
+
+
 def main():
     for name, profile in PROFILES.items():
         cap, millionths = profile[-2:]
@@ -55,6 +66,16 @@ def main():
                 raise ArithmeticError((name, q, low, high, target))
             scale = 10**24
             print(f"{name} q={q}  [{int(low * scale)}, {int(high * scale) + 1}] / 10^24")
+
+        for depth_bits, cutoff in [(40, {"standard": 2414, "automated": 287}),
+                                   (59, {"standard": 379000, "automated": 377000})]:
+            rounds, width = 2**depth_bits, 2**(80-depth_bits)
+            low, high = (parallel_estimate(profile, 2**80, rounds, width, upper)
+                         for upper in (False, True))
+            if not low <= high < F(cutoff[name], 10**6):
+                raise ArithmeticError((name, rounds, width, low, high))
+            print(f"{name} at 2^80 points, 2^{depth_bits} rounds  "
+                  f"[{int(low * scale)}, {int(high * scale) + 1}] / 10^24")
 
 
 if __name__ == "__main__":

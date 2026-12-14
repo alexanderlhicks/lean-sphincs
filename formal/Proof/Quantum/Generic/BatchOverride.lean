@@ -150,21 +150,22 @@ theorem deficit_le_lanes (x : X) :
 
 /-- Per-lane charges add within one batch. The hidden exceptions of different
 lanes can be arbitrarily correlated under the common uniform hidden register. -/
-theorem lanes_trace_le [AddCommGroup Y] (ha : ∀ c, (A c).Nonempty)
-    (real : G → (C → Y) → X → Fin k → Y) (hit : G → X → Fin k → Bool)
-    (ok : ∀ g x i, hit g x i = false → ∀ f, real g f x i = answers route f x i)
+theorem lanes_trace_le_of_localRead (ha : ∀ c, (A c).Nonempty)
+    (read : (C → Y) → X → Fin k → W) (locality : LocalRead (footprint route) read)
+    (real : G → (C → Y) → X → Fin k → W) (hit : G → X → Fin k → Bool)
+    (ok : ∀ g x i, hit g x i = false → ∀ f, real g f x i = read f x i)
     (a : ℝ) (charge : ∀ x i,
       4 * (((Finset.univ.filter fun g => hit g x i = true).card : ℝ) / Fintype.card G) +
         8 * laneLoss A route x i ≤ a)
-    {ρ : Matrix ((X × (Fin k → Y)) × (C → Y)) ((X × (Fin k → Y)) × (C → Y)) ℂ}
+    {ρ : Matrix ((X × (Fin k → W)) × (C → Y)) ((X × (Fin k → W)) × (C → Y)) ℂ}
     (hρ : ρ.PosSemidef) :
-    (MatrixMap.conj (blockDiagonal (difference A (answers route) real) *
+    (MatrixMap.conj (blockDiagonal (difference A read real) *
       tensorColumn (AllowedTable.uniformState G).ofLp) ρ).trace.re ≤ ρ.trace.re * (k * a) := by
   let B (x : X) (i : Fin k) := Finset.univ.filter fun g => hit g x i = true
   let T (x : X) := Finset.univ.biUnion (B x)
   let event (g : G) (x : X) := decide (g ∈ T x)
   let δ (x : X) := ∑ i, ((B x i).card : ℝ) / Fintype.card G
-  have hok : ∀ g x, event g x = false → ∀ f, real g f x = answers route f x := by
+  have hok : ∀ g x, event g x = false → ∀ f, real g f x = read f x := by
     intro g x h f
     funext i
     apply ok
@@ -179,7 +180,7 @@ theorem lanes_trace_le [AddCommGroup Y] (ha : ∀ c, (A c).Nonempty)
     rw [he, ← Finset.sum_div]
     apply div_le_div_of_nonneg_right _ (by positivity)
     exact_mod_cast (show (T x).card ≤ ∑ i, (B x i).card from Finset.card_biUnion_le)
-  refine (override_trace_le A _ _ real event ha (answers_local route) hok δ hδ hρ).trans ?_
+  refine (override_trace_le A _ _ real event ha locality hok δ hδ hρ).trans ?_
   rw [← sum_inputTrace, Finset.sum_mul]
   refine Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (inputTrace_nonneg hρ x)
   refine (add_le_add le_rfl (mul_le_mul_of_nonneg_left (deficit_le_lanes A route x)
@@ -187,6 +188,20 @@ theorem lanes_trace_le [AddCommGroup Y] (ha : ∀ c, (A c).Nonempty)
   unfold δ
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact (Finset.sum_le_sum fun i _ => charge x i).trans_eq (by simp)
+
+/-- Per-lane charges for the tuple of unmodified routed answers add within one batch. The hidden exceptions of different
+lanes can be arbitrarily correlated under the common uniform hidden register. -/
+theorem lanes_trace_le [AddCommGroup Y] (ha : ∀ c, (A c).Nonempty)
+    (real : G → (C → Y) → X → Fin k → Y) (hit : G → X → Fin k → Bool)
+    (ok : ∀ g x i, hit g x i = false → ∀ f, real g f x i = answers route f x i)
+    (a : ℝ) (charge : ∀ x i,
+      4 * (((Finset.univ.filter fun g => hit g x i = true).card : ℝ) / Fintype.card G) +
+        8 * laneLoss A route x i ≤ a)
+    {ρ : Matrix ((X × (Fin k → Y)) × (C → Y)) ((X × (Fin k → Y)) × (C → Y)) ℂ}
+    (hρ : ρ.PosSemidef) :
+    (MatrixMap.conj (blockDiagonal (difference A (answers route) real) *
+      tensorColumn (AllowedTable.uniformState G).ofLp) ρ).trace.re ≤ ρ.trace.re * (k * a) :=
+  lanes_trace_le_of_localRead A route ha (answers route) (answers_local route) real hit ok a charge hρ
 
 end
 end AllowedTable.Parallel

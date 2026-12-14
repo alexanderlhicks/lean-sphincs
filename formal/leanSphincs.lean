@@ -361,9 +361,15 @@ public import Proof.Own.SignFlat
 public import Proof.Own.Verify
 public import Proof.Own.Weighted
 public import Proof.Quantum.Bound
+public import Proof.Quantum.Bytes.Alignment
 public import Proof.Quantum.Bytes.Batch
+public import Proof.Quantum.Bytes.Endpoint
 public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.Honest
+public import Proof.Quantum.Bytes.ParallelExamples
+public import Proof.Quantum.Bytes.ParallelTransfer
+public import Proof.Quantum.Bytes.RoundCompiler
+public import Proof.Quantum.Bytes.RoundReplay
 public import Proof.Quantum.Bytes.Transfer
 public import Proof.Quantum.Certificate.Bonferroni
 public import Proof.Quantum.Certificate.Loads
@@ -381,6 +387,7 @@ public import Proof.Quantum.Generic.Completion
 public import Proof.Quantum.Generic.Curvature
 public import Proof.Quantum.Generic.Exchange
 public import Proof.Quantum.Generic.HistoryChord
+public import Proof.Quantum.Generic.HistoryPointBound
 public import Proof.Quantum.Generic.Intertwine
 public import Proof.Quantum.Generic.IntervalSwap
 public import Proof.Quantum.Generic.Override
@@ -392,6 +399,9 @@ public import Proof.Quantum.Hops.Amortize
 public import Proof.Quantum.Hops.Arrivals
 public import Proof.Quantum.Hops.Assembly
 public import Proof.Quantum.Hops.Bank
+public import Proof.Quantum.Hops.BatchLedger
+public import Proof.Quantum.Hops.BatchReference
+public import Proof.Quantum.Hops.BatchRuntime
 public import Proof.Quantum.Hops.Blocks
 public import Proof.Quantum.Hops.Certified
 public import Proof.Quantum.Hops.Change
@@ -410,6 +420,7 @@ public import Proof.Quantum.Hops.Lift
 public import Proof.Quantum.Hops.Live
 public import Proof.Quantum.Hops.Occupancy
 public import Proof.Quantum.Hops.Overflow
+public import Proof.Quantum.Hops.ParallelRoutes
 public import Proof.Quantum.Hops.Prefix
 public import Proof.Quantum.Hops.Prices
 public import Proof.Quantum.Hops.Profiles
@@ -656,6 +667,7 @@ public import Scheme.Spec
 public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs
+public import Statements.ParallelQuantumSecurity
 public import Statements.QuantumSecurity
 public import Statements.RandomPermutationModel
 public import Statements.Security

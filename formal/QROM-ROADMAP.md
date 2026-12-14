@@ -67,9 +67,17 @@ would still require an assumption outside the ideal-permutation theorem.
 
 The game samples independent seeds with a shared oracle, a global request
 cap and a per-key lifetime. Freshness is per target. The exact sum over
-final targets follows from `experiment_partition`. Next, bound each summand
-by simulating the other users, including all key generation and signing costs.
-Seek a shared-history argument to avoid multiplying costs common to all targets.
+final targets follows from `experiment_partition`. [MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean)
+bounds each summand by a single-key simulation with explicit auxiliary costs.
+For 64 users at 2^64 direct points, including each key's full signing lifetime,
+success is below 0.006237204 for standard and 0.051668603 for automated.
+These are serial bounds in the two-hash QROM. The register window must
+accommodate honest inputs through 688 bytes.
+
+Next preserve the original batch depth through auxiliary computation, cache
+other secret keys and sharpen the union bound. Account for target-independent
+work once where possible. For the shared permutation, price auxiliary sponge
+calls and the resource conversion of P5 in the same experiment.
 
 ### P7. Audit and release
 

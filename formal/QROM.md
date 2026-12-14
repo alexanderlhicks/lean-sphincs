@@ -1,4 +1,4 @@
-# Single-key quantum strong unforgeability
+# Quantum strong unforgeability
 
 For the single-key byte game, [RootSecurity](Statements/RootSecurity.lean)
 and [AllHistorySecurity](Statements/AllHistorySecurity.lean) also cover
@@ -49,9 +49,46 @@ forward or inverse image into a separate accumulator. `gate_answer` and
 unchanged layout, no intervening quantum operation and explicit budget charges.
 `permutation_partition` splits the winning probability exactly by target user.
 
-**Scope.** Neither the partition nor the fixed-permutation checks give a
-numerical security estimate for the permutation game or for multiple keys.
-Applying the hash estimates to either requires a separate reduction.
+**Scope.** Numerical security for the shared permutation remains open.
+
+## Multiple users on one hash table
+
+[MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean) proves a
+bound for n users with independent seeds, sharing one pair of ideal hashes.
+The result allows adaptive target selection, classical signing and arbitrary
+quantum batches. It serializes the batches, so it gives a total-work bound.
+The address window B must be at least 688 bytes. A larger window is allowed.
+
+At 64 users and at most 2^64 direct points, including the full lifetime of
+each user, the following are strict bounds on success against **any** key.
+
+| Profile | Per-key lifetime | Aggregate requests | Charged work per target | Forgery bound |
+|---|---:|---:|---:|---:|
+| Standard | 340,000 | 21,760,000 | 18,820,593,420,343,562,870 | < 0.006237204 |
+| Automated | 32,610,000 | 2,087,040,000 | 54,604,116,900,758,671,360 | < 0.051668603 |
+
+For arbitrary n, put w = min(points, rounds × width) and let s be the
+aggregate request cap. A valid upper bound on charged work is
+
+```text
+q = (n − 1) K + w + s (K + S)
+```
+
+Here n − 1 is truncated at zero. K is 565,258 for standard and 144,703,488
+for automated. S is 17,180,011,332 for both. [AuxiliaryCost](Proof/Quantum/Bytes/AuxiliaryCost.lean)
+derives these ceilings from the existing pathwise cost arguments for key
+generation and signing. Each ideal hash call costs one point. Its sponge cost
+in the counting proof is at least one, so that proof also bounds the number
+of points. This use of the cost argument makes no permutation security claim.
+
+[ManyKeys](Proof/Quantum/Bytes/ManyKeys.lean) fixes a target, embeds a fresh
+challenge seed there, and generates all other public keys with direct calls
+on the same table. A non-target request regenerates that user's secret key and
+signs, preserving the challenge log and workspace. Charging this for all s
+requests is conservative. On a fixed table every win targeting the challenge
+survives simulation. Uniform resampling and summation over the final target
+give n times the single-key root estimate at q. The standard numerical example
+uses 37 scan blocks. Both use twelve angle doublings.
 
 ## Serial half-success certificates
 

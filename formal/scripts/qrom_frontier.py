@@ -154,7 +154,32 @@ def check_scans():
               "upper bound", upper(value, 44 if q == 0 else 30 if q == 2**32 else 12))
 
 
+def check_many():
+    # The two hash implementations are charged at their proved permutation costs.
+    # Auxiliary requests regenerate that user's key before signing.
+    for name, key, total, cap in (
+        ("standard", 565258, 18820593420343562870, 6237204),
+        ("automated", 144703488, 54604116900758671360, 51668603),
+    ):
+        slots = PROFILES[name][0]
+        assert total == 2**64 + 63*key + 64*slots*(key + 17180011332)
+        cs = F(CHECKS[name][1], 10**9)
+        h = (total + 812 + 2**K - 1) // 2**K
+        a = endpoint(h*h*cs / (2*D), True)
+        for _ in range(K):
+            assert 0 <= a <= 1
+            a = endpoint(2*a*(2-a), True)
+        assert 0 <= a <= 1
+        profile = PROFILES[name]
+        if name == "standard":
+            profile = slots, 256*37, slots * F(36716, 100000)**37
+        value = 64 * root_bound(profile, total, a*(2-a), slots)
+        assert value < F(cap, 10**9)
+        print(name, "64 users, 2^64 direct points", upper(value, 12))
+
+
 def main():
+    check_many()
     check_scans()
     check_small_ledgers()
     for name, (bits, cs, cp, serial, shallow, deep, rs, rp) in CHECKS.items():

@@ -403,6 +403,46 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.ByteQrom.automated_root_32
 
+/-- info: 'leanSphincs.QuantumBytes.Many.reduce_within' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Many.reduce_within
+
+/-- info: 'leanSphincs.QuantumBytes.Many.reduce_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Many.reduce_le
+
+/-- info: 'leanSphincs.QuantumBytes.Many.hashMass_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Many.hashMass_le
+
+/-- info: 'leanSphincs.QuantumBytes.standard_many' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_many
+
+/-- info: 'leanSphincs.QuantumBytes.automated_many' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_many
+
+/-- info: 'leanSphincs.QuantumBytes.Aux.work_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Aux.work_le
+
+/-- info: 'leanSphincs.QuantumBytes.standard_many_of_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_many_of_le
+
+/-- info: 'leanSphincs.QuantumBytes.automated_many_of_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_many_of_le
+
+/-- info: 'leanSphincs.QuantumBytes.standard_many_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_many_64
+
+/-- info: 'leanSphincs.QuantumBytes.automated_many_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_many_64
+
 open Lean in
 run_cmd do
   let env ← getEnv

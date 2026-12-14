@@ -363,6 +363,8 @@ public import Proof.Own.Weighted
 public import Proof.Quantum.Bound
 public import Proof.Quantum.Bytes.Alignment
 public import Proof.Quantum.Bytes.AllHistory
+public import Proof.Quantum.Bytes.Auxiliary
+public import Proof.Quantum.Bytes.AuxiliaryCost
 public import Proof.Quantum.Bytes.Batch
 public import Proof.Quantum.Bytes.BatchCurve
 public import Proof.Quantum.Bytes.Endpoint
@@ -371,6 +373,7 @@ public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.HashExperiment
 public import Proof.Quantum.Bytes.Honest
 public import Proof.Quantum.Bytes.InPlace
+public import Proof.Quantum.Bytes.ManyKeys
 public import Proof.Quantum.Bytes.PaddedAddress
 public import Proof.Quantum.Bytes.ParallelExamples
 public import Proof.Quantum.Bytes.ParallelTransfer
@@ -679,6 +682,7 @@ public import Statements.AllHistorySecurity
 public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs
+public import Statements.MultiUserQuantumSecurity
 public import Statements.ParallelQuantumSecurity
 public import Statements.QuantumSecurity
 public import Statements.RandomPermutationModel

@@ -43,7 +43,8 @@ theorem requested_le (P : Profile) (b : Budget) (q : ℕ) (x : ℚ) :
   gcongr
   exact min_le_right _ _
 
-private theorem finish [Params] (shape : KeyShape) {a : QuantumGame.Adversary B E}
+/-- Combine a root signing comparison, a scan exhaustion bound and a structural estimate. -/
+theorem finish [Params] (shape : KeyShape) {a : QuantumGame.Adversary B E}
     {P : Profile} {q s : ℕ} {x : ℚ}
     (he : P_stop a P.width ^ (2⁻¹ : ℝ) ≤ P_exch a P.width ^ (2⁻¹ : ℝ) +
       ENNReal.ofReal (Real.sqrt (2 * P.slots * q * P.width / 2 ^ 144)))
@@ -59,7 +60,8 @@ private theorem finish [Params] (shape : KeyShape) {a : QuantumGame.Adversary B 
   simpa only [rootBound, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
     Nat.cast_ofNat, mul_inv_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), ENNReal.rpow_one] using h
 
-private theorem encloseRoot (P : Profile) (q : ℕ) (x scan root cutoff : ℚ)
+/-- Rational upper witnesses for both square roots suffice for a strict numerical cutoff. -/
+theorem encloseRoot (P : Profile) (q : ℕ) (x scan root cutoff : ℚ)
     (hx : 0 ≤ x) (ho : 0 ≤ P.overflow) (hs : 0 ≤ scan) (hr : 0 ≤ root)
     (hscan : 2 * (P.slots : ℚ) * q * P.width / 2^144 ≤ scan^2)
     (hroot : x + P.overflow ≤ root^2)

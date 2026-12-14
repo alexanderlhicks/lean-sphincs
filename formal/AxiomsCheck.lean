@@ -415,6 +415,26 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.Many.hashMass_le
 
+/-- info: 'leanSphincs.QuantumBytes.Aux.automated_reply_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Aux.automated_reply_le
+
+/-- info: 'leanSphincs.QuantumBytes.Many.automated_resources' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Many.automated_resources
+
+/-- info: 'leanSphincs.QuantumBytes.automated_many_64_one_attempt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_many_64_one_attempt
+
+/-- info: 'leanSphincs.QuantumBytes.automated_parallel_64_full_one_attempt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_parallel_64_full_one_attempt
+
+/-- info: 'leanSphincs.QuantumBytes.automated_parallel_64_short_one_attempt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_parallel_64_short_one_attempt
+
 /-- info: 'leanSphincs.QuantumBytes.automated_parallel_64_short' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.automated_parallel_64_short

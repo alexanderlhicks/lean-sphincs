@@ -68,7 +68,7 @@ each user, the following are strict bounds on success against **any** key.
 | Profile | Per-key lifetime | Aggregate requests | Charged work per target | Forgery bound |
 |---|---:|---:|---:|---:|
 | Standard | 340,000 | 21,760,000 | 18,820,593,420,343,562,870 | < 0.006237204 |
-| Automated | 32,610,000 | 2,087,040,000 | 54,604,116,900,758,671,360 | < 0.051668603 |
+| Automated | 32,610,000 | 2,087,040,000 | 45,640,348,357,401,871,360 | < 0.036100159 |
 
 For arbitrary n, put w = min(points, rounds × width) and let s be the
 aggregate request cap. A valid upper bound on charged work is
@@ -78,8 +78,15 @@ q = (n − 1) K + w + s (K + S)
 ```
 
 Here n − 1 is truncated at zero. K is 565,258 for standard and 144,703,488
-for automated. S is 17,180,011,332 for both. [AuxiliaryCost](Proof/Quantum/Bytes/AuxiliaryCost.lean)
-derives these ceilings from the existing pathwise cost arguments for key
+for automated. S is 17,180,011,332 for standard and 12,885,044,037 for automated.
+[AutomatedCost](Proof/Quantum/Bytes/AutomatedCost.lean) proves that every digest
+lands on the first attempt in the automated profile, for every table. This saves
+2^32 − 1 queries per auxiliary reply, with no change to signing or loss in
+probability. All three WOTS+C searches still pay their worst-case costs.
+[AutomatedMultiUserSecurity](Statements/AutomatedMultiUserSecurity.lean)
+applies this saving to both the serial and parallel rows.
+
+[AuxiliaryCost](Proof/Quantum/Bytes/AuxiliaryCost.lean) derives the common ceilings from the existing pathwise cost arguments for key
 generation and signing. Each ideal hash call costs one point. Its sponge cost
 in the counting proof is at least one, so that proof also bounds the number
 of points. This use of the cost argument makes no permutation security claim.
@@ -102,9 +109,9 @@ most 2^40 direct rounds and a window of at least 688 bytes.
 | Profile | Direct points | Aggregate requests | Success |
 |---|---:|---:|---:|
 | Standard | 2^72 | 21,760,000 | < 0.042263434 |
-| Automated | 2^66 | 2,087,040,000 | < 0.093161461 |
+| Automated | 2^66 | 2,087,040,000 | < 0.064353358 |
 | Standard | 2^80 | 4,096 | < 0.002128955 |
-| Automated | 2^80 | 4,096 | < 0.002072370 |
+| Automated | 2^80 | 4,096 | < 0.001544626 |
 
 The first two rows allow the full lifetime on every key. The last two share a
 smaller request cap across all keys. A width cap can only reduce effective work.

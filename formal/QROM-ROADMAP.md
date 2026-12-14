@@ -78,14 +78,18 @@ cap and a per-key lifetime. Freshness is per target. The exact sum over
 final targets follows from `experiment_partition`. [MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean)
 bounds each summand by a single-key simulation with explicit auxiliary costs.
 For 64 users at 2^64 direct points, including each key's full signing lifetime,
-success is below 0.006237204 for standard and 0.051668603 for automated.
+success is below 0.006237204 for standard and 0.036100159 for automated.
 These are serial bounds in the two-hash QROM. The register window must
 accommodate honest inputs through 688 bytes.
 
 [ParallelMultiUserSecurity](Statements/ParallelMultiUserSecurity.lean) preserves
 the original direct batch depth. The [64-key certificates](QROM.md#parallel-security-for-64-users)
 cover full lifetimes and a separate short signing budget. The simulation adds
-the auxiliary work to both budgets. Next cache other secret keys, reduce the
+the auxiliary work to both budgets. [AutomatedMultiUserSecurity](Statements/AutomatedMultiUserSecurity.lean)
+charges just one randomizer attempt on every automated signing path. The three
+WOTS+C counter searches still dominate. A shorter simulated search would need
+a bound on the probability of changing any adaptive reply, including failures.
+Next cache other secret keys, reduce the
 depth cost of auxiliary signing and sharpen the union bound. Account for target-independent
 work once where possible. For the shared permutation, price auxiliary sponge
 calls and the resource conversion of P5 in the same experiment.

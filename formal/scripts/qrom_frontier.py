@@ -157,12 +157,21 @@ def check_scans():
 def check_many():
     # The two hash implementations are charged at their proved permutation costs.
     # Auxiliary requests regenerate that user's key before signing.
-    for name, key, total, cap in (
-        ("standard", 565258, 18820593420343562870, 6237204),
-        ("automated", 144703488, 54604116900758671360, 51668603),
+    # The automated signer keeps every digest. Only the first attempt is charged.
+    full_search = 17180011332
+    one_attempt = full_search - (2**32 - 1)
+    assert one_attempt == 12885044037
+    for name, key, sign, total, cap, full_bits, full_limit, short_extra, short_limit in (
+        ("standard", 565258, full_search, 18820593420343562870, 6237204,
+         72, 42263434, 72000000000000, 2128955),
+        ("automated", 144703488, full_search, 54604116900758671360, 51668603,
+         66, 93161461, 72000000000000, 2072370),
+        ("automated", 144703488, one_attempt, 45640348357401871360, 36100159,
+         66, 64353358, 53378962182144, 1544626),
     ):
+        label = name + (" (one attempt)" if sign == one_attempt else "")
         slots = PROFILES[name][0]
-        assert total == 2**64 + 63*key + 64*slots*(key + 17180011332)
+        assert total == 2**64 + 63*key + 64*slots*(key + sign)
         cs = F(CHECKS[name][1], 10**9)
         h = (total + 812 + 2**K - 1) // 2**K
         a = endpoint(h*h*cs / (2*D), True)
@@ -175,24 +184,20 @@ def check_many():
             profile = slots, 256*37, slots * F(36716, 100000)**37
         value = 64 * root_bound(profile, total, a*(2-a), slots)
         assert value < F(cap, 10**9)
-        print(name, "64 users, 2^64 direct points", upper(value, 12))
+        print(label, "64 users, 2^64 direct points", upper(value, 12))
 
         cp = F(CHECKS[name][2], 10**9)
-        full_bits, full_limit, short_limit = {
-            "standard": (72, 42263434, 2128955),
-            "automated": (66, 93161461, 2072370),
-        }[name]
         for bits, requests, extra, limit in (
             (full_bits, 64*slots, total - 2**64, full_limit),
-            (80, 4096, 72000000000000, short_limit),
+            (80, 4096, short_extra, short_limit),
         ):
-            assert 63*key + requests*(key + 17180011332) <= extra
+            assert 63*key + requests*(key + sign) <= extra
             work = 2**bits + extra
             depth = 2**40 + extra
             x = cp * (depth + 812) * (work + 812) / D
             value = 64 * root_bound(profile, work, x, slots)
             assert value < F(limit, 10**9)
-            print(name, "64 users, depth 2^40, points exponent", bits,
+            print(label, "64 users, depth 2^40, points exponent", bits,
                   "aggregate requests", requests, upper(value, 12))
 
 

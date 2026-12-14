@@ -363,6 +363,7 @@ public import Proof.Own.Weighted
 public import Proof.Quantum.Bound
 public import Proof.Quantum.Bytes.Alignment
 public import Proof.Quantum.Bytes.AllHistory
+public import Proof.Quantum.Bytes.AutomatedCost
 public import Proof.Quantum.Bytes.Auxiliary
 public import Proof.Quantum.Bytes.AuxiliaryCost
 public import Proof.Quantum.Bytes.Batch
@@ -682,6 +683,7 @@ public import Scheme.Keccak
 public import Scheme.Shake
 public import Scheme.Spec
 public import Statements.AllHistorySecurity
+public import Statements.AutomatedMultiUserSecurity
 public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs

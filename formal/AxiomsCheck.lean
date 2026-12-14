@@ -503,6 +503,18 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.Meter.metered_eq
 
+/-- info: 'leanSphincs.QuantumProof.CounterTail.bad_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.CounterTail.bad_le
+
+/-- info: 'leanSphincs.QuantumProof.CounterTail.exists_counter' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.CounterTail.exists_counter
+
+/-- info: 'leanSphincs.QuantumProof.CounterTail.otsSign_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.CounterTail.otsSign_eq
+
 /-- info: 'leanSphincs.QuantumBytes.Program.eval_le_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.Program.eval_le_trace

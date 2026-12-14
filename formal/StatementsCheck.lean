@@ -1179,6 +1179,25 @@ example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
 
 end
 
+/-! ## WOTS+C counter searches across the shared hash table -/
+
+section
+open leanSphincs leanSphincs.QuantumProof leanSphincs.QuantumProof.CounterTail
+open Cslib.Probability.PMF (uniformOfFintype)
+variable [Params] {B : ℕ}
+
+example : (uniformOfFintype (AnalysisDom B → ShakeOutput)).toOuterMeasure (bad B) ≤
+    (2 : ENNReal)⁻¹ ^ 176 := bad_le B
+
+example (T : AnalysisDom B → ShakeOutput) (good : T ∉ bad B)
+    (P : PublicParameter) (l : Layer) (t : TreeIndex) (j : LeafIndex)
+    (s : MasterSeed) (m : HashInput) (hm : m.length = hashBytes) :
+    simulateQ (tableImpl T) (Seeded.otsSignFrom P l t j s m 768000 0) =
+    simulateQ (tableImpl T) (Seeded.otsSign P l t j s m) :=
+  otsSign_eq T P l t j s m good hm
+
+end
+
 /-! ## Joint permutation work over all keys and all signing replies -/
 
 section

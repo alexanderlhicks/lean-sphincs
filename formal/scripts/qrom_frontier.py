@@ -201,7 +201,17 @@ def check_many():
                   "aggregate requests", requests, upper(value, 12))
 
 
+def check_counter_tail():
+    # Every 58-byte prefix, including prefixes never produced by honest keys.
+    accepted = 12971737023669964696945882972726250491320
+    assert 1720 * accepted >= 2**144
+    assert 2 * 1719**1200 <= 1720**1200
+    assert 1200 * 640 == 768000 < 2**32
+    assert 640 - 8*58 == 176
+
+
 def main():
+    check_counter_tail()
     check_many()
     check_scans()
     check_small_ledgers()

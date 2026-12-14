@@ -91,8 +91,10 @@ the original direct batch depth. The [64-key certificates](QROM.md#parallel-secu
 cover full lifetimes and a separate short signing budget. The simulation adds
 the auxiliary work to both budgets. [AutomatedMultiUserSecurity](Statements/AutomatedMultiUserSecurity.lean)
 charges just one randomizer attempt on every automated signing path. The three
-WOTS+C counter searches still dominate. A shorter simulated search would need
-a bound on the probability of changing any adaptive reply, including failures.
+WOTS+C counter searches still dominate. [CounterTail](Proof/Quantum/Bytes/CounterTail.lean)
+bounds the probability of any WOTS+C search needing more than 768,000
+trials by 2^-176 in the two-hash model. Integrate this into the auxiliary
+signer and charge the exceptional tables once before summing over targets.
 Next cache other secret keys, reduce the
 depth cost of auxiliary signing and sharpen the union bound. Account for target-independent
 work once where possible. For the shared permutation, price auxiliary sponge

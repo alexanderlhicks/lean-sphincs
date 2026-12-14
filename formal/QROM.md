@@ -100,6 +100,21 @@ survives simulation. Uniform resampling and summation over the final target
 give n times the single-key root estimate at q. The standard numerical example
 uses 37 scan blocks. Both use twelve angle doublings.
 
+### WOTS+C searches on the shared table
+
+[CounterTail](Proof/Quantum/Bytes/CounterTail.lean) proves a simultaneous
+bound for the first 768,000 counters of each WOTS+C search. A fixed
+58-byte prefix and distinct 4-byte counters give independent uniform
+Keccak answers. The existing codeword count gives success at least 1/1720
+per counter. Each block of 1,200 fails with probability at most 1/2.
+There are 640 blocks and 2^464 prefixes. Thus outside a set of tables
+of probability at most 2^-176, *every* well-sized WOTS+C input has a hit.
+This covers adaptive choices without any assumption on correlations between
+prefixes. On those tables the limited signer returns exactly the same
+counter and chain values as the full one. The multi-user estimates above
+still charge the full WOTS+C searches. The probability calculation uses
+the two-hash model.
+
 ### Parallel security for 64 users
 
 [ParallelMultiUserSecurity](Statements/ParallelMultiUserSecurity.lean) preserves each

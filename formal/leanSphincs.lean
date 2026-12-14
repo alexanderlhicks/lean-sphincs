@@ -368,6 +368,7 @@ public import Proof.Quantum.Bytes.Auxiliary
 public import Proof.Quantum.Bytes.AuxiliaryCost
 public import Proof.Quantum.Bytes.Batch
 public import Proof.Quantum.Bytes.BatchCurve
+public import Proof.Quantum.Bytes.CounterTail
 public import Proof.Quantum.Bytes.Endpoint
 public import Proof.Quantum.Bytes.Experiment
 public import Proof.Quantum.Bytes.Game

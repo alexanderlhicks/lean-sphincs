@@ -51,15 +51,30 @@ theorem fraction_nonneg (r : Row) : 0 ≤ fraction v r := by
   have h : 0 ≤ coverage v.tape := by unfold coverage; positivity
   cases r <;> simp only [fraction] <;> positivity
 
-theorem fraction_le (shape : KeyShape) (hg : Good (ledger v.tape)) (r : Row) :
-    fraction v r ≤ ceiling := by
+/-- A common strict ceiling for the digest and label rows of one tape. -/
+structure DensityBound (u : ℚ) : Prop where
+  label : 1 / (2 : ℝ)^144 ≤ u
+  digest : (coverage v.tape : ℝ) / 2^144 ≤ u
+  lt : (u : ℝ) < 1
+
+def sevenLimit : ℚ := 2 ^ subtreeHeight * 7 ^ 16 / 2 ^ 188
+
+theorem seven (shape : KeyShape) (hg : Good (ledger v.tape)) :
+    DensityBound v sevenLimit := by
+  have he : (sevenLimit : ℝ) = ceiling := by unfold sevenLimit ceiling; push_cast; rfl
+  refine ⟨he.symm ▸ label_le, ?_, by rw [he]; exact ceiling_lt shape⟩
+  rw [he]
+  have hcov := Rat.cast_le (K := ℝ) |>.mpr (coverage_density shape.forsTrees_eq v.tape hg)
+  push_cast at hcov
+  exact hcov
+
+variable {u : ℚ}
+
+theorem fraction_le (hg : DensityBound v u) (r : Row) :
+    fraction v r ≤ u := by
   cases r with
-  | digest =>
-    simp only [fraction, ceiling]
-    have hcov := Rat.cast_le (K := ℝ) |>.mpr (coverage_density shape.forsTrees_eq v.tape hg)
-    push_cast at hcov
-    exact hcov
-  | _ => exact label_le
+  | digest => exact hg.digest
+  | _ => exact hg.label
 
 theorem thin_bound {S : Finset ShakeOutput} (h : Thin S) :
     (S.card : ℝ) ≤ 1 / 2 ^ 144 * Fintype.card ShakeOutput := by
@@ -99,24 +114,20 @@ theorem route_cell (h : History) (x : AnalysisDom B) (c : Cell B L)
     dsimp only at hc
     repeat' first | split at hc | contradiction | (cases hc; first | rfl | rw [forbiddenCell,forbidden,hr])
 
-theorem available (shape : KeyShape) (hg : Good (ledger v.tape)) : Available B v := by
+theorem available (shape : KeyShape) (hg : DensityBound v u) : Available B v := by
   intro c
   apply Finset.card_pos.mp
   change 0 < (forbiddenCell v c)ᶜ.card
   rw [Finset.card_compl, tsub_pos_iff_lt]
   suffices ((forbiddenCell v c).card : ℝ) < Fintype.card ShakeOutput by exact_mod_cast this
   have h (r : Row) : fraction v r * Fintype.card ShakeOutput < Fintype.card ShakeOutput :=
-    mul_lt_of_lt_one_left (by positivity) ((fraction_le v shape hg r).trans_lt (ceiling_lt shape))
+    mul_lt_of_lt_one_left (by positivity) ((fraction_le v hg r).trans_lt hg.lt)
   cases c with
   | inl x => exact (forbidden_bound v shape x).trans_lt (h _)
   | inr =>
     rw [forbiddenCell, digest_density v shape]
     apply mul_lt_of_lt_one_left (by positivity)
-    apply lt_of_le_of_lt _ (ceiling_lt shape)
-    unfold ceiling
-    have hcov := Rat.cast_le (K := ℝ) |>.mpr (coverage_density shape.forsTrees_eq v.tape hg)
-    push_cast at hcov
-    exact hcov
+    exact hg.digest.trans_lt hg.lt
 
 theorem incidence_bound (x : AnalysisDom B) :
     ((hits v x).card : ℝ) / Fintype.card HiddenTable ≤ incidenceCap (v.row x) := by
@@ -142,14 +153,16 @@ theorem gross_bound {d p b k : ℝ} (hd : 0 ≤ d) (hp : 0 ≤ p) (hb : p ≤ b)
           (pow_le_pow_left₀ ht.le (by linarith) _)
     _ ≤ _ := by rw [← add_div]; exact div_le_div_of_nonneg_right hk (sq_nonneg _)
 
-theorem cost_bound (shape : KeyShape) (hg : Good (ledger v.tape)) (r : Row) :
+def serialCost (u : ℚ) : ℚ := max 6 (2 * coverage v.tape) / (1 - u)^2
+
+theorem cost_bound (hg : DensityBound v u) (r : Row) :
     4 * incidenceCap r + 2 * fraction v r / (1 - fraction v r) ^ 2 ≤
-      (kappa v.tape : ℝ) / 2 ^ 144 := by
-  unfold kappa factor
+      (serialCost v u : ℝ) / 2 ^ 144 := by
+  unfold serialCost
   simp only [Rat.cast_div, Rat.cast_max, Rat.cast_ofNat, Rat.cast_pow, Rat.cast_mul,
     Rat.cast_sub, Rat.cast_one]
   rw [div_right_comm]
-  refine gross_bound ?_ (fraction_nonneg v r) (fraction_le v shape hg r) (ceiling_lt shape) ?_
+  refine gross_bound ?_ (fraction_nonneg v r) (fraction_le v hg r) hg.lt ?_
   · cases r <;> simp only [incidenceCap] <;> positivity
   · cases r with
     | digest =>
@@ -161,12 +174,12 @@ theorem cost_bound (shape : KeyShape) (hg : Good (ledger v.tape)) (r : Row) :
       refine le_trans ?_ (div_le_div_of_nonneg_right (le_max_left _ _) (by positivity))
       norm_num [fraction, incidenceCap]
 
-theorem charge (shape : KeyShape) (hg : Good (ledger v.tape)) :
-    Charge B v ((kappa v.tape : ℝ) / 2 ^ 144) := by
+theorem charge (shape : KeyShape) (hg : DensityBound v u) :
+    Charge B v ((serialCost v u : ℝ) / 2 ^ 144) := by
   intro h
   refine ⟨fun x => fraction v (v.row x), fun x => incidenceCap (v.row x),
-    fun x => fraction_nonneg v _, fun x => (fraction_le v shape hg _).trans_lt (ceiling_lt shape),
-    ?_, incidence_bound v, fun x => cost_bound v shape hg _⟩
+    fun x => fraction_nonneg v _, fun x => (fraction_le v hg _).trans_lt hg.lt,
+    ?_, incidence_bound v, fun x => cost_bound v hg _⟩
   intro x c hc
   change (((forbiddenCell v c)ᶜᶜ.card : ℕ) : ℝ) ≤ fraction v (v.row x) * Fintype.card ShakeOutput
   rw [compl_compl, route_cell v h x c hc]
@@ -180,8 +193,8 @@ theorem sufficient {E : Type} [Fintype E] [DecidableEq E] (shape : KeyShape)
     Reference a L := by
   intro t hg ω
   let u := visibleOf t ω
-  have ha : Available B u := available u shape hg
-  exact ⟨reference B u, common B u, rank u ha (charge u shape hg) a,
+  have ha : Available B u := available u shape (seven u shape hg)
+  exact ⟨reference B u, common B u, rank u ha (charge u shape (seven u shape hg)) a,
     reject u a ha (fixed shape u (hr t hg ω) a)⟩
 
 end leanSphincs.QuantumProof.Routed

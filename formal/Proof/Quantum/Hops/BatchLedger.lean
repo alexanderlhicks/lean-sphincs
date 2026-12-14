@@ -24,7 +24,7 @@ open Cslib.Probability.PMF (uniformOfFintype)
 variable [Params] {L : ℕ} (v : Visible signatureLimit L)
 
 theorem overlap_scaled (shape : KeyShape) :
-    overlapFactor * (1 - ceiling)^2 ≤ 4 := by
+    overlapFactor ceiling * (1 - ceiling)^2 ≤ 4 := by
   have hb : 0 ≤ ceiling := by unfold ceiling; positivity
   have hu := sub_pos.mpr (ceiling_lt shape)
   have hsq := Real.sq_sqrt hu.le
@@ -35,15 +35,17 @@ theorem overlap_scaled (shape : KeyShape) :
   nlinarith only [he, hsq, hb, hr, sq_nonneg (1 - Real.sqrt (1 - ceiling))]
 
 theorem rate_le (shape : KeyShape) :
-    rate v ≤ ENNReal.ofReal (2 * (cost (ledger v.tape) : ℝ) / 2^144) := by
+    rate v sevenLimit ≤ ENNReal.ofReal (2 * (cost (ledger v.tape) : ℝ) / 2^144) := by
   have hk : 0 ≤ (kappa v.tape : ℝ) := by exact_mod_cast kappa_nonneg v.tape
   have hh : (kappa v.tape : ℝ) ≤ cost (ledger v.tape) := by exact_mod_cast kappa_le shape v.tape
   refine le_trans ?_ (ENNReal.ofReal_le_ofReal
     (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hh (by norm_num : (0 : ℝ) ≤ 2))
       (by positivity : (0 : ℝ) ≤ 2^144)))
-  refine max_le (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (by linarith) (by positivity)))
+  refine max_le (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right (show (kappa v.tape : ℝ) ≤ 2 * (kappa v.tape : ℝ) by linarith) (by positivity)))
     (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (by positivity)))
   unfold kappa Ledger.factor
+  have he : (sevenLimit : ℝ) = ceiling := by unfold sevenLimit ceiling; push_cast; rfl
+  rw [he]
   simp only [Rat.cast_div, Rat.cast_max, Rat.cast_ofNat, Rat.cast_pow, Rat.cast_mul,
     Rat.cast_sub, Rat.cast_one]
   rw [← mul_div_assoc]
@@ -139,7 +141,7 @@ theorem pointwise (shape : KeyShape) {d Q : ℕ}
   unfold envelope
   split
   · rename_i hg
-    refine (event_le_of_fixed v x accept shape hg hd hq (hf hg)).trans ?_
+    refine (event_le_of_fixed v x accept shape (seven v shape hg) hd hq (hf hg)).trans ?_
     refine (mul_le_mul_right (mul_le_mul_left (rate_le v shape) _) _).trans_eq ?_
     have hc : 0 ≤ (cost (ledger v.tape) : ℝ) := by
       exact_mod_cast (kappa_nonneg _).trans (kappa_le shape v.tape)

@@ -15,7 +15,7 @@ open scoped ENNReal
 namespace leanSphincs.ByteQrom
 open QuantumBound QuantumProof
 
-private theorem enclose (P : Profile) (b : Budget) (scan root cutoff : ℚ)
+theorem parallel_enclose (P : Profile) (b : Budget) (scan root cutoff : ℚ)
     (hx : 0 ≤ P.tau + Batch.weight (b.rounds + 812) (b.total + 812) * P.coeff)
     (ho : 0 ≤ P.overflow) (hs : 0 ≤ scan) (hr : 0 ≤ root)
     (hscan : 2 * (P.slots : ℚ) * (max 1 b.total : ℕ) * P.width / 2^144 ≤ scan^2)
@@ -57,7 +57,7 @@ private theorem enclose (P : Profile) (b : Budget) (scan root cutoff : ℚ)
 theorem standard_parallel_40 (s : ℕ) :
     parallelBound standard ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (2414 / 1000000) := by
   simpa only [parallelBound, Budget.total, Rat.cast_div, Rat.cast_ofNat] using
-    enclose standard ⟨2^80, 2^40, 2^40, 0⟩ (17378 / 10^9) (49130 / 10^6) (2414 / 1000000)
+    parallel_enclose standard ⟨2^80, 2^40, 2^40, 0⟩ (17378 / 10^9) (49130 / 10^6) (2414 / 1000000)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
@@ -65,7 +65,7 @@ theorem standard_parallel_40 (s : ℕ) :
 theorem automated_parallel_40 (s : ℕ) :
     parallelBound automated ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (287 / 1000000) := by
   simpa only [parallelBound, Budget.total, Rat.cast_div, Rat.cast_ofNat] using
-    enclose automated ⟨2^80, 2^40, 2^40, 0⟩ (1881 / 10^9) (16919 / 10^6) (287 / 1000000)
+    parallel_enclose automated ⟨2^80, 2^40, 2^40, 0⟩ (1881 / 10^9) (16919 / 10^6) (287 / 1000000)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
@@ -73,7 +73,7 @@ theorem automated_parallel_40 (s : ℕ) :
 theorem standard_parallel_59 (s : ℕ) :
     parallelBound standard ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (379 / 1000) := by
   simpa only [parallelBound, Budget.total, Rat.cast_div, Rat.cast_ofNat] using
-    enclose standard ⟨2^80, 2^59, 2^21, 0⟩ (17378 / 10^9) (6151 / 10000) (379 / 1000)
+    parallel_enclose standard ⟨2^80, 2^59, 2^21, 0⟩ (17378 / 10^9) (6151 / 10000) (379 / 1000)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
@@ -81,7 +81,7 @@ theorem standard_parallel_59 (s : ℕ) :
 theorem automated_parallel_59 (s : ℕ) :
     parallelBound automated ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (377 / 1000) := by
   simpa only [parallelBound, Budget.total, Rat.cast_div, Rat.cast_ofNat] using
-    enclose automated ⟨2^80, 2^59, 2^21, 0⟩ (1881 / 10^9) (6137 / 10000) (377 / 1000)
+    parallel_enclose automated ⟨2^80, 2^59, 2^21, 0⟩ (1881 / 10^9) (6137 / 10000) (377 / 1000)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 

@@ -161,8 +161,8 @@ theorem Attacker.planted_bound {L : ℕ} (v : Visible signatureLimit L)
       (fun z => Outcome.win z.2.2.2 z.1.1) (Batch.ref B v) = 0) :
     Batch.event (toLeafComp (a.roundRun read v.publicKey b))
         (fun z => Outcome.win z.2.2.2 z.1.1) (Batch.real B v) ≤
-      ((b.rounds + 812 : ℕ) : ℝ≥0∞) * (Batch.rate v * ((b.total + 812 : ℕ) : ℝ≥0∞)) :=
-  Batch.event_le v _ _ shape hg (a.roundRun_budget shape read _ b .rounds)
+      ((b.rounds + 812 : ℕ) : ℝ≥0∞) * (Batch.rate v Routed.sevenLimit * ((b.total + 812 : ℕ) : ℝ≥0∞)) :=
+  Batch.event_le v _ _ shape (Routed.seven v shape hg) (a.roundRun_budget shape read _ b .rounds)
     (a.roundRun_budget shape read _ b .points) reject
 
 end

@@ -362,16 +362,20 @@ public import Proof.Own.Verify
 public import Proof.Own.Weighted
 public import Proof.Quantum.Bound
 public import Proof.Quantum.Bytes.Alignment
+public import Proof.Quantum.Bytes.AllHistory
 public import Proof.Quantum.Bytes.Batch
 public import Proof.Quantum.Bytes.Endpoint
 public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.Honest
+public import Proof.Quantum.Bytes.PaddedAddress
 public import Proof.Quantum.Bytes.ParallelExamples
 public import Proof.Quantum.Bytes.ParallelTransfer
+public import Proof.Quantum.Bytes.RequestExchange
 public import Proof.Quantum.Bytes.RoundCompiler
 public import Proof.Quantum.Bytes.RoundReplay
 public import Proof.Quantum.Bytes.Transfer
 public import Proof.Quantum.Certificate.Bonferroni
+public import Proof.Quantum.Certificate.FullMoment
 public import Proof.Quantum.Certificate.Loads
 public import Proof.Quantum.Certificate.Moments
 public import Proof.Quantum.Certificate.Profiles
@@ -426,6 +430,7 @@ public import Proof.Quantum.Hops.Prices
 public import Proof.Quantum.Hops.Profiles
 public import Proof.Quantum.Hops.Reparam
 public import Proof.Quantum.Hops.Replay
+public import Proof.Quantum.Hops.Root
 public import Proof.Quantum.Hops.Routes
 public import Proof.Quantum.Hops.Secret
 public import Proof.Quantum.Hops.Secret.Agree
@@ -664,12 +669,14 @@ public import Proof.Unified.UnarmedA4
 public import Scheme.Keccak
 public import Scheme.Shake
 public import Scheme.Spec
+public import Statements.AllHistorySecurity
 public import Statements.ByteQuantumSecurity
 public import Statements.Correctness
 public import Statements.Costs
 public import Statements.ParallelQuantumSecurity
 public import Statements.QuantumSecurity
 public import Statements.RandomPermutationModel
+public import Statements.RootSecurity
 public import Statements.Security
 public import Statements.SeedRecovery
 

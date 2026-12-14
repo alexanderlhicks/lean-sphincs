@@ -214,7 +214,7 @@ theorem weighted {q s : ℕ} (cap : ∀ pk, (a.main pk).Within q s) :
     (Q := fun pk => mass (B := B) (L := L) ⟨pk,t,ht,hL⟩ true (compile a pk) ⟨[]⟩ (seed B L pk))
     (T := fun pk => ENNReal.ofReal (seed B L pk).matrix.trace.re)
     (D := spent L a) (u := ENNReal.ofReal (4*t)) (v := ENNReal.ofReal (4*t^2) * signatureLimit)
-    (w := coeff L) hc (seed_le B L)
+    (w := coeff L) (fun pk => (hc pk).1) (seed_le B L)
   rw [total_mass a t ht hL, total_mass a t ht hL, mul_one] at hs
   exact hs.trans (add_le_add le_rfl (add_le_add le_rfl (mul_le_mul_right
     (total_spent_le L a cap) _)))
@@ -244,6 +244,29 @@ theorem stop_le_exch {q s : ℕ} (cap : ∀ pk, (a.main pk).Within q s)
   rw [coeff, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity), he, ENNReal.ofReal_mul (by positivity)]
+
+
+omit ht in
+/-- Exchange loss in square-root success for the full adaptive signing run. -/
+theorem root_stop_le_exch {q s : ℕ} (cap : ∀ pk, (a.main pk).Within q s) :
+    P_stop a L ^ (2⁻¹ : ℝ) ≤ P_exch a L ^ (2⁻¹ : ℝ) +
+      ENNReal.ofReal (Real.sqrt (2 * signatureLimit * q * L / 2 ^ 144)) := by
+  have hc (pk : PublicKey) :=
+    compiled (B := B) (L := L) ⟨pk,0,le_rfl,hL⟩ a ⟨[]⟩ (seed B L pk)
+      (Reach.init (A := QReg.of Unit) (SubState.basis ()).matrix)
+  have hs := sum_root (α := PublicKey)
+    (P := fun pk => mass (B := B) (L := L) ⟨pk,0,le_rfl,hL⟩ false (compile a pk) ⟨[]⟩ (seed B L pk))
+    (Q := fun pk => mass (B := B) (L := L) ⟨pk,0,le_rfl,hL⟩ true (compile a pk) ⟨[]⟩ (seed B L pk))
+    (D := spent L a) (u := signatureLimit) (w := coeff L) (fun pk => (hc pk).2)
+  rw [total_mass a 0 le_rfl hL, total_mass a 0 le_rfl hL] at hs
+  refine hs.trans (add_le_add le_rfl ?_)
+  refine (ENNReal.rpow_le_rpow (mul_le_mul_right (mul_le_mul_right
+    (total_spent_le L a cap) _) _) (by norm_num)).trans_eq ?_
+  rw [coeff, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_rpow_inv_two]
+  congr 2
+  ring
 
 end
 end leanSphincs.QuantumProof.Swaps

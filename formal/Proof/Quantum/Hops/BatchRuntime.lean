@@ -95,16 +95,18 @@ theorem sim (h : History) (i : (spec B).Port) (r : (spec B).Result i) :
   | inl j => exact intertwine B v h j r
   | inr k => exact Parallel.referenceQuery_simulate (allowed v) (readFree B v h k) _
 
-def rate : ℝ≥0∞ :=
-  max (ENNReal.ofReal ((kappa v.tape : ℝ) / 2^144)) (ENNReal.ofReal (batchPrice v))
+variable {u : ℚ}
 
-theorem price (shape : KeyShape) (hg : Good (ledger v.tape))
+def rate (u : ℚ) : ℝ≥0∞ :=
+  max (ENNReal.ofReal ((serialCost v u : ℝ) / 2^144)) (ENNReal.ofReal (batchPrice v u))
+
+theorem price (shape : KeyShape) (hg : DensityBound v u)
     (h : History) (i : (spec B).Port)
     (ρ : Matrix ((spec B).In i × Free B L) ((spec B).In i × Free B L) ℂ) (hp : ρ.PosSemidef) :
     krausWeight (spec := spec B) (D := Reg B L)
       (fun j r => refOp B v h j r - realOp B v h j r) i
       ((liftTable B v).amplifyLeft ((spec B).In i) ρ) ≤
-        rate v * (width i * ENNReal.ofReal ρ.trace.re) := by
+        rate v u * (width i * ENNReal.ofReal ρ.trace.re) := by
   cases i with
   | inl j =>
     cases j with
@@ -121,16 +123,16 @@ theorem price (shape : KeyShape) (hg : Good (ledger v.tape))
       simp only [width, Sum.elim_inl, ranked, Bool.toNat_true, Nat.cast_one, one_mul]
       exact
         (step v h (charge v shape hg) .direct ρ hp).trans
-          (mul_le_mul_left (le_max_left _ (ENNReal.ofReal (batchPrice v))) _)
+          (mul_le_mul_left (le_max_left _ (ENNReal.ofReal (batchPrice v u))) _)
     | ver =>
       simp only [width, Sum.elim_inl, ranked, Bool.toNat_true, Nat.cast_one, one_mul]
       exact
         (step v h (charge v shape hg) .ver ρ hp).trans
-          (mul_le_mul_left (le_max_left _ (ENNReal.ofReal (batchPrice v))) _)
+          (mul_le_mul_left (le_max_left _ (ENNReal.ofReal (batchPrice v u))) _)
   | inr k =>
     rw [krausWeight]
     erw [unit_sum]
-    refine le_trans ?_ (mul_le_mul_left (le_max_right _ (ENNReal.ofReal (batchPrice v))) _)
+    refine le_trans ?_ (mul_le_mul_left (le_max_right _ (ENNReal.ofReal (batchPrice v u))) _)
     have flip {I : Type} [Fintype I] (M N : Matrix I I ℂ) :
         MatrixMap.conj (M - N) = MatrixMap.conj (N - M) := by
       refine LinearMap.ext fun S => ?_
@@ -174,10 +176,10 @@ def event (s : Steps B (Reg B L)) :=
 
 /-- Adaptive structural comparison on a good tape with no independence
 assumption on intermediate query states. Both budgets include verification. -/
-theorem event_le (shape : KeyShape) (hg : Good (ledger v.tape))
+theorem event_le (shape : KeyShape) (hg : DensityBound v u)
     {d Q : ℕ} (hd : x.IsQueryChargeBound (fun i => (select i).toNat) d)
     (hq : x.IsQueryChargeBound width Q) (reject : event x accept (ref B v) = 0) :
-    event x accept (real B v) ≤ d * (rate v * Q) := by
+    event x accept (real B v) ≤ d * (rate v u * Q) := by
   let σ := initial (allowed v) (available (B := B) v shape hg)
   let ρ := (SubState.basis ()).prod σ
   have he : (liftTable B v).amplifyLeft Unit ρ.matrix = (joint B L).matrix := by
@@ -191,7 +193,7 @@ theorem event_le (shape : KeyShape) (hg : Good (ledger v.tape))
   have sum := rankKrausWeight_root_sum_le_of_rounds_points (spec := spec B)
     LocalSig.Interp.instruments (fun _ _ h => h) advance σ (small B v) select
     (init B L) (ref B v) (liftTable B v) (sim B v)
-    (fun h i r => refOp B v h i r - realOp B v h i r) (rate v) width
+    (fun h i r => refOp B v h i r - realOp B v h i r) (rate v u) width
     (price B v shape hg) hd hq start ρ.posSemidef
   erw [he] at sum
   change event x accept (real B v) ^ (2⁻¹ : ℝ) ≤ event x accept (ref B v) ^ (2⁻¹ : ℝ) + _ at gap
@@ -281,12 +283,12 @@ theorem ref_zero (ha : Available B v)
     simp
   · rfl
 
-theorem event_le_of_fixed (shape : KeyShape) (hg : Good (ledger v.tape))
+theorem event_le_of_fixed (shape : KeyShape) (hg : DensityBound v u)
     {d Q : ℕ} (hd : x.IsQueryChargeBound (fun i => (select i).toNat) d)
     (hq : x.IsQueryChargeBound width Q)
     (hf : ∀ f : Table B L, (∀ c, f c ∈ allowed v c) →
       sourceMass v x accept (SubState.basis f) = 0) :
-    event x accept (real B v) ≤ d * (rate v * Q) :=
+    event x accept (real B v) ≤ d * (rate v u * Q) :=
   event_le v x accept shape hg hd hq (ref_zero v x accept (available v shape hg) hf)
 
 end

@@ -5,7 +5,42 @@ oracle rounds `d`, maximum width `P`, and classical requests. A single quantum
 workspace can entangle all lanes. Oracle depth counts adaptive batches and excludes
 local gates. It need not equal the number of physical computers or circuit depth.
 
-## What is proved
+## All-history bounds
+
+[RootSecurity](Statements/RootSecurity.lean) exports `standard_minimum` and
+`automated_minimum`. Each takes the minimum of six bounds on one experiment.
+For each of serial and parallel accounting, these include the original
+certificate below, an [all-history certificate](Statements/AllHistorySecurity.lean)
+and an all-history certificate with the exchange charged in square-root success.
+
+Let `w = min(Q,P d)`, `S = min(requests, signatureLimit)` and let `L` be
+the signing scan width. The new root comparison gives
+
+```text
+(√(x + overflow) + √(2 S w L / 2^144) + 2 w / 2^128)²
+x_parallel = c_p (d + 812) (w + 812) / 2^144
+x_serial   = curved k (w + 812) c_s
+```
+
+| Profile | c_s | c_p | L | Overflow |
+|---|---:|---:|---:|---:|
+| Standard | 6.135785405 | 8.340127982 | 8192 | 340000 (3/8)^32 |
+| Automated | 6.039929382 | 8.165926907 | 1 | 0 |
+
+[FullMoment](Proof/Quantum/Certificate/FullMoment.lean) bounds the opened
+fraction by the full signing lifetime divided by 2^38 and averages the
+sixteenth moment over every ledger. No exceptional probability is added.
+The [request counter](Proof/Quantum/Bytes/RequestExchange.lean) limits
+exchange to S requests. With no signing requests the exchange term vanishes.
+The FORS and overflow prices still use the full lifetime.
+
+[Root](Proof/Quantum/Hops/Root.lean) uses `MatrixMap.IsCP.finish_triangle`
+and `rpow_inv_two_tsum_le_of_le_add` to aggregate outcome branches.
+[Telescope](Proof/Quantum/Hops/Telescope.lean) tracks the remaining exchange
+budget through adaptive signing and later coherent queries. The probability
+comparison remains useful near half success. See [the examples](QROM.md).
+
+## Original certificates
 
 [ParallelQuantumSecurity](Statements/ParallelQuantumSecurity.lean) proves a
 single-key work and depth bound for both profiles, with no compiler or
@@ -124,11 +159,10 @@ required.
 ## Further work
 
 See the [research roadmap](QROM-ROADMAP.md) for the next theorem targets,
-conditional numerical estimates and integration tests.
+numerical regressions and integration tests.
 
-1. Preserve the independent serial bound and improve the exceptional-tape
-   estimate. The fixed tail can dominate small probabilities even after
-   replacing quadratic work by depth times work.
+1. Tighten the batch estimate for uneven widths and the coverage and overflow
+   terms for short signing budgets. Retain the certified minimum as a baseline.
 2. A quantum random permutation theorem needs one shared permutation and its
    inverse. Specify whether the interface is XOR or in-place and whether direction
    is coherently selected per lane. Account for sponge absorption, squeezing and

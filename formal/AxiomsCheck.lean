@@ -195,6 +195,118 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.ByteQrom.automated_work80_depth59
 
+/-- info: 'leanSphincs.QuantumProof.density_all' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.density_all
+
+/-- info: 'leanSphincs.QuantumProof.Certificate.sum_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.Certificate.sum_cover
+
+/-- info: 'leanSphincs.ByteQrom.standard_all_serial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_all_serial
+
+/-- info: 'leanSphincs.ByteQrom.standard_all_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_all_parallel
+
+/-- info: 'leanSphincs.ByteQrom.standard_best' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_best
+
+/-- info: 'leanSphincs.ByteQrom.standard_all_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_all_64
+
+/-- info: 'leanSphincs.ByteQrom.standard_all_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_all_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.standard_all_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_all_work80_depth59
+
+/-- info: 'leanSphincs.ByteQrom.automated_all_serial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_all_serial
+
+/-- info: 'leanSphincs.ByteQrom.automated_all_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_all_parallel
+
+/-- info: 'leanSphincs.ByteQrom.automated_best' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_best
+
+/-- info: 'leanSphincs.ByteQrom.automated_all_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_all_64
+
+/-- info: 'leanSphincs.ByteQrom.automated_all_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_all_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.automated_all_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_all_work80_depth59
+
+/-- info: 'leanSphincs.QuantumProof.Change.root_event' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.Change.root_event
+
+/-- info: 'leanSphincs.QuantumProof.Swaps.root_stop_le_exch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumProof.Swaps.root_stop_le_exch
+
+/-- info: 'leanSphincs.ByteQrom.RequestExchange.exchange' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.RequestExchange.exchange
+
+/-- info: 'leanSphincs.ByteQrom.no_exchange' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.no_exchange
+
+/-- info: 'leanSphincs.ByteQrom.standard_root_serial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_root_serial
+
+/-- info: 'leanSphincs.ByteQrom.standard_root_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_root_parallel
+
+/-- info: 'leanSphincs.ByteQrom.standard_root_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_root_64
+
+/-- info: 'leanSphincs.ByteQrom.standard_root_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_root_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_serial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_serial
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_parallel
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_64
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.standard_minimum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_minimum
+
+/-- info: 'leanSphincs.ByteQrom.automated_minimum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_minimum
+
 open Lean in
 run_cmd do
   let env ← getEnv

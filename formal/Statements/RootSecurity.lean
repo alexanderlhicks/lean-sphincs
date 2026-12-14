@@ -1,0 +1,248 @@
+/-
+Copyright (c) 2026 Alexander Hicks. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alexander Hicks
+-/
+
+module
+
+public import Statements.AllHistorySecurity
+public import Proof.Quantum.Bytes.RequestExchange
+
+/-! # Byte security with signing exchange charged in square-root success -/
+
+@[expose] public section
+open scoped ENNReal
+namespace leanSphincs.ByteQrom
+open QuantumProof QuantumBound QuantumProof.AllHistory
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+/-- The structural term x is a probability bound. Both quantum comparisons
+contribute to the root of the success probability before the final square. -/
+noncomputable def rootBound (P : Profile) (q : ℕ) (x : ℚ) : ℝ≥0∞ :=
+  ((ENNReal.ofReal x + ENNReal.ofReal P.overflow) ^ (2⁻¹ : ℝ) +
+    ENNReal.ofReal (Real.sqrt (2 * P.slots * q * P.width / 2^144)) +
+    ENNReal.ofReal (2 * q / 2^128)) ^ (2 : ℕ)
+
+/-- Only the exchange price uses this reduced count. Coverage and overflow
+still use the full tape for the profile. -/
+def requested (P : Profile) (b : Budget) : Profile :=
+  { P with slots := min b.requests P.slots }
+
+theorem no_exchange (P : Profile) (b : Budget) (h : b.requests = 0) (q : ℕ) (x : ℚ) :
+    rootBound (requested P b) q x =
+      ((ENNReal.ofReal x + ENNReal.ofReal P.overflow) ^ (2⁻¹ : ℝ) +
+        ENNReal.ofReal (2 * q / 2^128)) ^ (2 : ℕ) := by
+  simp [rootBound, requested, h]
+
+theorem requested_le (P : Profile) (b : Budget) (q : ℕ) (x : ℚ) :
+    rootBound (requested P b) q x ≤ rootBound P q x := by
+  unfold rootBound requested
+  dsimp only
+  gcongr
+  exact min_le_right _ _
+
+private theorem finish [Params] (shape : KeyShape) {a : QuantumGame.Adversary B E}
+    {P : Profile} {q s : ℕ} {x : ℚ}
+    (he : P_stop a P.width ^ (2⁻¹ : ℝ) ≤ P_exch a P.width ^ (2⁻¹ : ℝ) +
+      ENNReal.ofReal (Real.sqrt (2 * P.slots * q * P.width / 2 ^ 144)))
+    (cap : ∀ pk, (a.main pk).Within q s)
+    (overflow : P_exch a P.width ≤ P_cut a P.width + ENNReal.ofReal P.overflow)
+    (cut : P_cut a P.width ≤ ENNReal.ofReal x) :
+    QuantumGame.advantage a ≤ rootBound P q x := by
+  have hs := sqrt_advantage_le_stop shape a cap P.width
+  have hc := overflow.trans (add_le_add cut le_rfl)
+  have h := hs.trans (add_le_add (he.trans (add_le_add
+    (ENNReal.rpow_le_rpow hc (by norm_num)) le_rfl)) le_rfl)
+  refine (ENNReal.rpow_le_rpow_iff (by norm_num : (0 : ℝ) < 2⁻¹)).mp ?_
+  simpa only [rootBound, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
+    Nat.cast_ofNat, mul_inv_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), ENNReal.rpow_one] using h
+
+private theorem encloseRoot (P : Profile) (q : ℕ) (x scan root cutoff : ℚ)
+    (hx : 0 ≤ x) (ho : 0 ≤ P.overflow) (hs : 0 ≤ scan) (hr : 0 ≤ root)
+    (hscan : 2 * (P.slots : ℚ) * q * P.width / 2^144 ≤ scan^2)
+    (hroot : x + P.overflow ≤ root^2)
+    (h : (root + scan + 2 * q / 2^128)^2 < cutoff) :
+    rootBound P q x < ENNReal.ofReal (cutoff : ℝ) := by
+  have hx' : 0 ≤ (x : ℝ) := by exact_mod_cast hx
+  have ho' : 0 ≤ (P.overflow : ℝ) := by exact_mod_cast ho
+  have hs' : 0 ≤ (scan : ℝ) := by exact_mod_cast hs
+  have hr' : 0 ≤ (root : ℝ) := by exact_mod_cast hr
+  have ss : Real.sqrt (2 * P.slots * q * P.width / 2^144) ≤ scan := by
+    apply (Real.sqrt_le_iff).mpr
+    refine ⟨hs', ?_⟩
+    simpa only [Rat.cast_mul, Rat.cast_pow, Rat.cast_div, Rat.cast_ofNat, Rat.cast_natCast]
+      using (Rat.cast_le (K := ℝ)).mpr hscan
+  have rr : (x : ℝ) + P.overflow ≤ (root : ℝ)^2 := by exact_mod_cast hroot
+  have hl : (ENNReal.ofReal x + ENNReal.ofReal P.overflow) ^ (2⁻¹ : ℝ) ≤
+      ENNReal.ofReal root := by
+    rw [← ENNReal.ofReal_add hx' ho', ENNReal.ofReal_rpow_inv_two]
+    exact ENNReal.ofReal_le_ofReal ((Real.sqrt_le_iff).mpr ⟨hr',rr⟩)
+  have hb : rootBound P q x ≤ ENNReal.ofReal (((root : ℝ) + scan + 2 * q / 2^128)^2) := by
+    rw [ENNReal.ofReal_pow (by positivity) 2, ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_add hr' hs']
+    exact pow_le_pow_left' (add_le_add (add_le_add hl (ENNReal.ofReal_le_ofReal ss)) le_rfl) 2
+  refine hb.trans_lt ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (sq_nonneg _)).mpr ?_)
+  simpa only [Rat.cast_add, Rat.cast_mul, Rat.cast_pow, Rat.cast_div, Rat.cast_ofNat, Rat.cast_natCast]
+    using (Rat.cast_lt (K := ℝ)).mpr h
+
+section
+attribute [local instance] standardUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+/-- Root comparison with the unrestricted serial ledger. -/
+theorem standard_root_serial (k q : ℕ) (hw : b.total ≤ q) :
+    advantage .standard a b ≤ rootBound (requested standard b) q
+      (curved k (q + verifyCalls) (6135785405 / 10^9)) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .standard b
+  refine (advantage_le .standard a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .standard) b').main pk).Within q b'.requests :=
+    fun pk => ((a.main (Spec.encPublicKey pk)).within (decode .standard) b').mono hw
+  exact finish KeyShape.standard
+    (RequestExchange.exchange (decode .standard) a b' hw (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.standard_le _)
+    (serial_cut KeyShape.standard ⟨by decide, by decide⟩ cap k (by dsimp only [requested]; decide)
+      Certificate.standard_serial_mean)
+
+/-- Root comparison with the unrestricted parallel ledger. Zero points incur zero exchange. -/
+theorem standard_root_parallel :
+    advantage .standard a b ≤ rootBound (requested standard b) b.total
+      (Batch.weight (b.rounds + 812) (b.total + 812) * ((8340127982 / 10^9)/2)) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .standard b
+  refine (advantage_le .standard a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .standard) b').main pk).Within b.total b'.requests :=
+    fun pk => (a.main (Spec.encPublicKey pk)).within (decode .standard) b'
+  exact finish KeyShape.standard
+    (RequestExchange.exchange (decode .standard) a b' le_rfl (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.standard_le _)
+    (parallel_cut KeyShape.standard ⟨by decide, by decide⟩ (decode .standard) a b'
+      (by dsimp only [requested]; decide) Certificate.standard_parallel_mean
+      (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+theorem standard_root_64 (h : b.total ≤ 2^64) :
+    advantage .standard a b < ENNReal.ofReal (93631000 / 10^12) := by
+  refine (standard_root_serial a b 12 _ h).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot standard (2^64) (curved 12 (2^64 + verifyCalls) (6135785405 / 10^9))
+    (678812142 / 10^16) (96762433548609 / 10^16) (93631000 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem standard_root_work80_depth40 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (530065 / 10^12) := by
+  refine (standard_root_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot standard (2^80)
+    (Batch.weight (2^40 + 812) (2^80 + 812) * ((8340127982 / 10^9)/2))
+    (173775908198 / 10^16) (7106774395703 / 10^16) (530065 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  have he : (Budget.mk (2^80) (2^40) (2^40) s).total = 2^80 := by unfold Budget.total; norm_num
+  rw [he]
+  exact hc
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+/-- Root comparison with the unrestricted serial ledger. -/
+theorem automated_root_serial (k q : ℕ) (hw : b.total ≤ q) :
+    advantage .automated a b ≤ rootBound (requested automated b) q
+      (curved k (q + verifyCalls) (6039929382 / 10^9)) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .automated b
+  refine (advantage_le .automated a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .automated) b').main pk).Within q b'.requests :=
+    fun pk => ((a.main (Spec.encPublicKey pk)).within (decode .automated) b').mono hw
+  exact finish KeyShape.automated
+    (RequestExchange.exchange (decode .automated) a b' hw (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.automated_le _)
+    (serial_cut KeyShape.automated ⟨by decide, by decide⟩ cap k (by dsimp only [requested]; decide)
+      Certificate.automated_serial_mean)
+
+/-- Root comparison with the unrestricted parallel ledger. Zero points incur zero exchange. -/
+theorem automated_root_parallel :
+    advantage .automated a b ≤ rootBound (requested automated b) b.total
+      (Batch.weight (b.rounds + 812) (b.total + 812) * ((8165926907 / 10^9)/2)) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .automated b
+  refine (advantage_le .automated a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .automated) b').main pk).Within b.total b'.requests :=
+    fun pk => (a.main (Spec.encPublicKey pk)).within (decode .automated) b'
+  exact finish KeyShape.automated
+    (RequestExchange.exchange (decode .automated) a b' le_rfl (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.automated_le _)
+    (parallel_cut KeyShape.automated ⟨by decide, by decide⟩ (decode .automated) a b'
+      (by dsimp only [requested]; decide) Certificate.automated_parallel_mean
+      (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+theorem automated_root_64 (h : b.total ≤ 2^64) :
+    advantage .automated a b < ENNReal.ofReal (92159319 / 10^12) := by
+  refine (automated_root_serial a b 12 _ h).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (2^64) (curved 12 (2^64 + verifyCalls) (6039929382 / 10^9))
+    (73449793 / 10^16) (95999571430591 / 10^16) (92159319 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem automated_root_work80_depth40 (s : ℕ) :
+    advantage .automated a ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (489355 / 10^12) := by
+  refine (automated_root_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (2^80)
+    (Batch.weight (2^40 + 812) (2^80 + 812) * ((8165926907 / 10^9)/2))
+    (18803146770 / 10^16) (6976583497050 / 10^16) (489355 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  have he : (Budget.mk (2^80) (2^40) (2^40) s).total = 2^80 := by unfold Budget.total; norm_num
+  rw [he]
+  exact hc
+
+end
+
+
+section
+attribute [local instance] standardUsersKey
+
+/-- All six estimates for the same resource-limited byte game. -/
+theorem standard_minimum (a : Attacker B E) (b : Budget) (k : ℕ) :
+    advantage .standard a b ≤ min
+      (min (parallelBound standard b) (ENNReal.ofReal (bound standard k (max 1 b.total))))
+      (min
+        (min (parallelBound (allParallel standard (8340127982 / 10^9)) b)
+          (ENNReal.ofReal (bound (allSerial standard (6135785405 / 10^9)) k (max 1 b.total))))
+        (min (rootBound (requested standard b) b.total
+          (Batch.weight (b.rounds + 812) (b.total + 812) * ((8340127982 / 10^9)/2)))
+          (rootBound (requested standard b) b.total (curved k (b.total + verifyCalls) (6135785405 / 10^9))))) := by
+  rw [← min_assoc]
+  exact le_min (standard_best a b k) (le_min (standard_root_parallel a b)
+    (standard_root_serial a b k _ le_rfl))
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+
+/-- All six estimates for the same resource-limited byte game. -/
+theorem automated_minimum (a : Attacker B E) (b : Budget) (k : ℕ) :
+    advantage .automated a b ≤ min
+      (min (parallelBound automated b) (ENNReal.ofReal (bound automated k (max 1 b.total))))
+      (min
+        (min (parallelBound (allParallel automated (8165926907 / 10^9)) b)
+          (ENNReal.ofReal (bound (allSerial automated (6039929382 / 10^9)) k (max 1 b.total))))
+        (min (rootBound (requested automated b) b.total
+          (Batch.weight (b.rounds + 812) (b.total + 812) * ((8165926907 / 10^9)/2)))
+          (rootBound (requested automated b) b.total (curved k (b.total + verifyCalls) (6039929382 / 10^9))))) := by
+  rw [← min_assoc]
+  exact le_min (automated_best a b k) (le_min (automated_root_parallel a b)
+    (automated_root_serial a b k _ le_rfl))
+
+end
+
+end leanSphincs.ByteQrom

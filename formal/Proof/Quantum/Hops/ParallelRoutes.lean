@@ -49,31 +49,33 @@ noncomputable section
 variable [Params] {B L k : ℕ} (v : Visible signatureLimit L)
 
 /-- Multiplier converting a forbidden fraction into eight times the overlap deficit. -/
-def overlapFactor : ℝ := 8 / (1 + Real.sqrt (1 - ceiling))
+def overlapFactor (b : ℝ) : ℝ := 8 / (1 + Real.sqrt (1 - b))
 
-theorem overlapFactor_nonneg : 0 ≤ overlapFactor := by unfold overlapFactor; positivity
+theorem overlapFactor_nonneg (b : ℝ) : 0 ≤ overlapFactor b := by unfold overlapFactor; positivity
 
-/-- Per-lane price on a fixed good disclosure tape, in squared-distance units. -/
-def batchPrice : ℝ := max (4 + overlapFactor) (overlapFactor * coverage v.tape) / 2 ^ 144
+variable {u : ℚ}
+
+/-- Per-lane price on a fixed disclosure tape, in squared-distance units. -/
+def batchPrice (u : ℚ) : ℝ := max (4 + overlapFactor u) (overlapFactor u * coverage v.tape) / 2 ^ 144
 
 private theorem row_price (r : Row) :
-    4 * incidenceCap r + overlapFactor * fraction v r ≤ batchPrice v := by
+    4 * incidenceCap r + overlapFactor u * fraction v r ≤ batchPrice v u := by
   cases r with
   | digest =>
     simpa [batchPrice, incidenceCap, fraction, mul_div_assoc] using
-      (div_le_div_of_nonneg_right (le_max_right (4 + overlapFactor)
-        (overlapFactor * (coverage v.tape : ℝ))) (by positivity : (0 : ℝ) ≤ 2^144))
+      (div_le_div_of_nonneg_right (le_max_right (4 + overlapFactor u)
+        (overlapFactor u * (coverage v.tape : ℝ))) (by positivity : (0 : ℝ) ≤ 2^144))
   | _ =>
-    change 4 * (1 / 2 ^ 144) + overlapFactor * (1 / 2 ^ 144) ≤ _
+    change 4 * (1 / 2 ^ 144) + overlapFactor u * (1 / 2 ^ 144) ≤ _
     rw [← add_mul, mul_one_div]
     exact div_le_div_of_nonneg_right (le_max_left _ _) (by positivity)
 
-private theorem cell_loss (shape : KeyShape) (hg : Good (ledger v.tape))
+private theorem cell_loss (shape : KeyShape) (hg : DensityBound v u)
     (h : History) (x : AnalysisDom B) (c : Cell B L) (hc : route v h x = .inl c) :
-    8 * (1 - overlap (allowed v c)) ≤ overlapFactor * fraction v (v.row x) := by
+    8 * (1 - overlap (allowed v c)) ≤ overlapFactor u * fraction v (v.row x) := by
   let p := fraction v (v.row x)
   have hn : (0 : ℝ) < Fintype.card Y := by exact_mod_cast Fintype.card_pos
-  have hp : p ≤ ceiling := fraction_le v shape hg _
+  have hp : p ≤ (u : ℝ) := fraction_le v hg _
   have hcard := forbidden_bound v shape x
   rw [← route_cell v h x c hc] at hcard
   have hav : 1 - p ≤ ((allowed v c).card : ℝ) / Fintype.card Y := by
@@ -82,12 +84,12 @@ private theorem cell_loss (shape : KeyShape) (hg : Good (ledger v.tape))
     rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _)]
     change (1 - fraction v (v.row x)) * Fintype.card ShakeOutput ≤ _
     linarith
-  have hle : Real.sqrt (1 - ceiling) ≤ overlap (allowed v c) :=
+  have hle : Real.sqrt (1 - (u : ℝ)) ≤ overlap (allowed v c) :=
     Real.sqrt_le_sqrt ((sub_le_sub_left hp 1).trans hav)
   have hs := Real.sq_sqrt (show 0 ≤ ((allowed v c).card : ℝ) / Fintype.card Y by positivity)
   have hl := (overlap_mem (allowed v c)).2
   have prod := mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hle)
-  change 8 * (1 - overlap (allowed v c)) ≤ (8 / (1 + Real.sqrt (1-ceiling))) * p
+  change 8 * (1 - overlap (allowed v c)) ≤ (8 / (1 + Real.sqrt (1-(u : ℝ)))) * p
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   change (overlap (allowed v c)) ^ 2 = _ at hs
   nlinarith only [prod, hav, hs]
@@ -97,7 +99,7 @@ variable (h : History) (addr : X → Fin k → AnalysisDom B)
 
 /-- Squared trace cost of a planted simultaneous XOR batch on the reference input with a
 uniform hidden register. A superposition of address tuples may include a spectator in its index. -/
-theorem batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
+theorem batch_trace_price (shape : KeyShape) (hg : DensityBound v u)
     (decode : X → Fin k → Y → Y)
     {ρ : Matrix ((X × (Fin k → Y)) × Table B L) ((X × (Fin k → Y)) × Table B L) ℂ}
     (hρ : ρ.PosSemidef) :
@@ -105,7 +107,7 @@ theorem batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
       (fun f x i => decode x i (answers (fun x i => route v h (addr x i)) f x i))
       (fun g f x i => decode x i (v.answer g h.1 f (addr x i)))) *
       tensorColumn (_root_.AllowedTable.uniformState HiddenTable).ofLp) ρ).trace.re ≤
-      ρ.trace.re * (k * batchPrice v) := by
+      ρ.trace.re * (k * batchPrice v u) := by
   apply lanes_trace_le_of_localRead (allowed v) (fun x i => route v h (addr x i)) (available v shape hg)
     _ (fun x f g hfg => funext fun i => congrArg (decode x i)
       (congrFun (answers_local (fun x i => route v h (addr x i)) x f g hfg) i))
@@ -117,18 +119,18 @@ theorem batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
   · intro x i
     let t := addr x i
     have hi := incidence_bound v t
-    apply le_trans _ (row_price v (v.row t))
+    apply le_trans _ (row_price v (u := u) (v.row t))
     apply add_le_add (mul_le_mul_of_nonneg_left hi (by norm_num))
     unfold laneLoss
     change 8 * Sum.elim _ _ (route v h t) ≤ _
     cases hc : route v h t with
     | inl c => exact cell_loss v shape hg h t c hc
-    | inr y => simpa using mul_nonneg overlapFactor_nonneg (fraction_nonneg v (v.row t))
+    | inr y => simpa using mul_nonneg (overlapFactor_nonneg u) (fraction_nonneg v (v.row t))
 
 set_option maxHeartbeats 1200000 in
 /-- At a byte-game port, Keccak returns its low 256 bits and SHAKE returns the whole word.
 Both tables are read through the same lane interface, at the price of the original row. -/
-theorem narrow_batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
+theorem narrow_batch_trace_price (shape : KeyShape) (hg : DensityBound v u)
     (ports : X → Fin k → Port B)
     {ρ : Matrix ((X × (Fin k → Y)) × Table B L) ((X × (Fin k → Y)) × Table B L) ℂ}
     (hρ : ρ.PosSemidef) :
@@ -137,7 +139,7 @@ theorem narrow_batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
         (ports x i) : Y))
       (fun g f x i => (narrowRead (B := B) (v.answer g h.1 f) (ports x i) : Y))) *
       tensorColumn (_root_.AllowedTable.uniformState HiddenTable).ofLp) ρ).trace.re ≤
-      ρ.trace.re * (k * batchPrice v) := by
+      ρ.trace.re * (k * batchPrice v u) := by
   let decode (x : X) (i : Fin k) (y : Y) : Y :=
     match (ports x i).1 with
     | .keccak => pad (lowAnswer y)
@@ -149,7 +151,7 @@ theorem narrow_batch_trace_price (shape : KeyShape) (hg : Good (ledger v.tape))
   apply batch_trace_price v h (fun x i => windowCell (ports x i)) shape hg decode hρ
 
 /-- The same price in the runtime's register order, on the encoded source state. -/
-theorem narrow_reference_call_price (shape : KeyShape) (hg : Good (ledger v.tape))
+theorem narrow_reference_call_price (shape : KeyShape) (hg : DensityBound v u)
     (ports : X → Fin k → Port B)
     {ρ : Matrix ((X × (Fin k → Y)) × Table B L) ((X × (Fin k → Y)) × Table B L) ℂ}
     (hρ : ρ.PosSemidef) :
@@ -160,7 +162,7 @@ theorem narrow_reference_call_price (shape : KeyShape) (hg : Good (ledger v.tape
     (MatrixMap.conj (tableOracle (Y := Fin k → Y) actual -
       beside HiddenTable (referenceQuery (W := Fin k → Y) (allowed v) read))
       ((liftTable B v).amplifyLeft (X × (Fin k → Y)) ρ)).trace.re ≤
-      ρ.trace.re * (k * batchPrice v) := by
+      ρ.trace.re * (k * batchPrice v u) := by
   intro read actual
   have eq := referenceQuery_trace_eq (allowed v) read
     (fun (g : HiddenTable) (f : Table B L) => actual (f,g)) ρ

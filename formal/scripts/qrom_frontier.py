@@ -1,14 +1,10 @@
-"""Forecasts for prospective all-ledger certificates. No security theorem is assumed proved.
-
-Run beside qrom_bounds.py. The constants, square roots and comparisons use rational
-arithmetic. The forecasts keep the current exchange, scan overflow and secret costs.
-"""
+"""Check the all-history and root-exchange certificates with rational enclosures."""
 from fractions import Fraction as F
 from functools import lru_cache
 from itertools import product
 from math import comb
 
-from qrom_bounds import D, PROFILES, endpoint, estimate, parallel_estimate
+from qrom_bounds import D, K, PROFILES, endpoint, estimate, parallel_estimate
 
 
 @lru_cache(None)
@@ -57,7 +53,7 @@ def forecast(n, m):
         return (z + endpoint(z*z + var, True, root=True)) / 2 + full - lo
 
     # The actual opened-leaf coverage divided by D is at most n / 2^38.
-    # With f = (1-p_max)^2, the proposed serial and parallel costs are
+    # With f = (1-p_max)^2, the serial and parallel costs are
     # max(6,2X)/f and max(8,4X)/f respectively.
     factor = (1 - F(n, 2**38))**2
     return full, (6 + 2 * excess(3)) / factor, (8 + 4 * excess(2)) / factor
@@ -71,7 +67,7 @@ def upper(x, places=9):
 
 
 def check_small_ledgers():
-    """Compare the moments and proposed bounds with exhaustive finite averages."""
+    """Compare the moments and bounds with exhaustive finite averages."""
     for n, m in ((0, 2), (6, 3), (9, 2)):
         samples = list(product(range(m), repeat=n))
 
@@ -92,25 +88,51 @@ def check_small_ledgers():
             assert mean(lambda row: max(F(base), slope*load(row, n))) <= cost * factor
 
 
+
+# Rounded Lean coefficients, three probability certificates and two root certificates.
+CHECKS = {
+    "standard": (20, 6135785405, 8340127982, 93698, 17883, 260646385, 93631000, 530065),
+    "automated": (28, 6039929382, 8165926907, 92167, 2368, 255187097, 92159319, 489355),
+}
+
+
+def root_bound(profile, q, x, requests):
+    n, width, overflow = profile[:3]
+    scan = F(2 * min(n, requests) * q * width, D)
+    price = endpoint(scan, True, root=True) if scan else 0
+    return (endpoint(x + overflow, True, root=True) + price + F(2 * q, 2**128))**2
+
+
 def main():
     check_small_ledgers()
-    print("Planning only. Prospective all-ledger formulas, rounded upward.")
-    for name, m in (("standard", 2**20), ("automated", 2**28)):
+    for name, (bits, cs, cp, serial, shallow, deep, rs, rp) in CHECKS.items():
         profile = PROFILES[name]
         n, width, overflow = profile[:3]
-        full, serial, batch = forecast(n, m)
-        print(name, "E[cover]", upper(full), "serial", upper(serial), "batch", upper(batch))
-        candidate = (n, width, overflow, F(0), serial, *profile[5:])
-        parallel = (n, width, overflow, F(0), batch/2, *profile[5:])
-        print("  serial 2^64", upper(estimate(candidate, 2**64, True)))
-        for d in (40, 59):
-            budget = 2**80, 2**d, 2**(80-d)
-            current = parallel_estimate(profile, *budget, True)
-            new = parallel_estimate(parallel, *budget, True)
-            assert new < current
-            print(f"  parallel 2^80, depth 2^{d}", upper(new))
-        scan = endpoint(F(2 * n * 2**80 * width, D), True, root=True)
-        print("  at 2^80, exchange", upper(scan, 12), "overflow", upper(overflow, 12))
+        _, exact_s, exact_p = forecast(n, 2**bits)
+        cs, cp = F(cs, 10**9), F(cp, 10**9)
+        assert exact_s <= cs and exact_p <= cp
+        candidate = (n, width, overflow, F(0), cs, *profile[5:])
+        parallel = (n, width, overflow, F(0), cp/2, *profile[5:])
+        q = 2**64
+        assert estimate(candidate, q, True) < F(serial, 10**9)
+        for d, target in ((40, shallow), (59, deep)):
+            value = parallel_estimate(parallel, 2**80, 2**d, 2**(80-d), True)
+            assert value < F(target, 10**9)
+            print(name, "all-history depth", d, upper(value))
+        h = (q + 812 + 2**K - 1) // 2**K
+        a = endpoint(h*h*cs / (2*D), True)
+        for _ in range(K):
+            assert 0 <= a <= 1
+            a = endpoint(2*a*(2-a), True)
+        assert 0 <= a <= 1
+        batch = cp * (2**40 + 812) * (2**80 + 812) / D
+        for work, x, target in ((q, a*(2-a), rs), (2**80, batch, rp)):
+            result = root_bound(profile, work, x, n)
+            assert result < F(target, 10**12)
+            assert root_bound(profile, work, x, n+1) == result
+            zero = (endpoint(x + overflow, True, root=True) + F(2*work, 2**128))**2
+            assert root_bound(profile, work, x, 0) == zero < result
+            print(name, "root exchange, work exponent", work.bit_length()-1, upper(result, 12))
 
 
 if __name__ == "__main__":

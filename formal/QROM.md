@@ -93,6 +93,34 @@ survives simulation. Uniform resampling and summation over the final target
 give n times the single-key root estimate at q. The standard numerical example
 uses 37 scan blocks. Both use twelve angle doublings.
 
+### Parallel security for 64 users
+
+[ParallelMultiUserSecurity](Statements/ParallelMultiUserSecurity.lean) preserves each
+direct query batch. All rows bound forgery against any of the 64 keys, with at
+most 2^40 direct rounds and a window of at least 688 bytes.
+
+| Profile | Direct points | Aggregate requests | Success |
+|---|---:|---:|---:|
+| Standard | 2^72 | 21,760,000 | < 0.042263434 |
+| Automated | 2^66 | 2,087,040,000 | < 0.093161461 |
+| Standard | 2^80 | 4,096 | < 0.002128955 |
+| Automated | 2^80 | 4,096 | < 0.002072370 |
+
+The first two rows allow the full lifetime on every key. The last two share a
+smaller request cap across all keys. A width cap can only reduce effective work.
+The previous serial bounds still apply to the same experiment.
+
+For arbitrary n, define H = (n − 1) K + s (K + S) using the ceilings above.
+Take q = w + H and d = rounds + H. In `standard_many_parallel` and
+`automated_many_parallel`, the bound is n times the root estimate with
+structural term c_p (d + 812) (q + 812) / 2^144. The exchange term uses q
+and the full target lifetime. The standard examples use 37 scan blocks.
+[ManyRounds](Proof/Quantum/Bytes/ManyRounds.lean) charges auxiliary computations
+to both resources. [ManyAlignment](Proof/Quantum/Bytes/ManyAlignment.lean)
+matches the serial reduction on each planted table, including lost outcomes
+at the target lifetime. Reproduce the numerical checks with
+`python3 -B scripts/qrom_frontier.py`.
+
 ## Serial half-success certificates
 
 [Statements/QuantumSecurity.lean](Statements/QuantumSecurity.lean) proves the following bounds

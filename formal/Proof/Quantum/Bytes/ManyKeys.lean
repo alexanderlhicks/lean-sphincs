@@ -201,19 +201,18 @@ theorem mean_mono {X : Type} [Fintype X] {f g : X → ℝ≥0∞}
   Finset.sum_le_sum fun i _ => mul_le_mul_right (h i) _
 
 include shape wide read in
-theorem target_le (p : Spec.Profile)
+theorem target_of_reduce (p : Spec.Profile)
     (agree : ∀ (T : AnalysisDom B → ShakeOutput) t, Agreement T p t read)
     (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
     (b : Budget) (u : ℝ≥0∞)
-    (h : ∀ x : QuantumGame.Adversary B E, (∀ pk, (x.main pk).Within (work n b) b.requests) →
-      QuantumGame.advantage x ≤ u) :
+    (h : ∀ t, QuantumGame.advantage (reduce shape wide j t read a b) ≤ u) :
     experiment p (hashWorld p) a b (· = j) ≤ u := by
   unfold experiment
   change mean _ ≤ u
   rw [mean_update j]
   refine le_trans ?_ (mean_const (α := Fin n → MasterSeed) u).le
   refine mean_mono fun t => ?_
-  have hu := h (reduce shape wide j t read a b) (reduce_within shape wide j t read a b)
+  have hu := h t
   rw [QuantumGame.advantage, experiment_eq_fixedExperiment shape] at hu
   refine le_trans ?_ hu
   unfold fixedExperiment
@@ -224,6 +223,17 @@ theorem target_le (p : Spec.Profile)
       fun i => signer p (hashes d.2) (Spec.encSeed (Function.update t j d.1 i)) := rfl
   have hi : (reduce shape wide j t read a b).initial = a.initial := rfl
   simpa only [hashWorld, hs, hi] using hc
+
+include shape wide read in
+theorem target_le (p : Spec.Profile)
+    (agree : ∀ (T : AnalysisDom B → ShakeOutput) t, Agreement T p t read)
+    (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
+    (b : Budget) (u : ℝ≥0∞)
+    (h : ∀ x : QuantumGame.Adversary B E, (∀ pk, (x.main pk).Within (work n b) b.requests) →
+      QuantumGame.advantage x ≤ u) :
+    experiment p (hashWorld p) a b (· = j) ≤ u := by
+  exact target_of_reduce shape wide j read p agree a b u fun t =>
+    h _ (reduce_within shape wide j t read a b)
 
 include shape wide read in
 theorem hashMass_le (p : Spec.Profile)

@@ -177,6 +177,24 @@ def check_many():
         assert value < F(cap, 10**9)
         print(name, "64 users, 2^64 direct points", upper(value, 12))
 
+        cp = F(CHECKS[name][2], 10**9)
+        full_bits, full_limit, short_limit = {
+            "standard": (72, 42263434, 2128955),
+            "automated": (66, 93161461, 2072370),
+        }[name]
+        for bits, requests, extra, limit in (
+            (full_bits, 64*slots, total - 2**64, full_limit),
+            (80, 4096, 72000000000000, short_limit),
+        ):
+            assert 63*key + requests*(key + 17180011332) <= extra
+            work = 2**bits + extra
+            depth = 2**40 + extra
+            x = cp * (depth + 812) * (work + 812) / D
+            value = 64 * root_bound(profile, work, x, slots)
+            assert value < F(limit, 10**9)
+            print(name, "64 users, depth 2^40, points exponent", bits,
+                  "aggregate requests", requests, upper(value, 12))
+
 
 def main():
     check_many()

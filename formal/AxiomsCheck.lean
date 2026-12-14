@@ -415,6 +415,30 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.Many.hashMass_le
 
+/-- info: 'leanSphincs.QuantumBytes.automated_parallel_64_short' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_parallel_64_short
+
+/-- info: 'leanSphincs.QuantumBytes.automated_parallel_64_full' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_parallel_64_full
+
+/-- info: 'leanSphincs.QuantumBytes.automated_many_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.automated_many_parallel
+
+/-- info: 'leanSphincs.QuantumBytes.standard_parallel_64_short' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_parallel_64_short
+
+/-- info: 'leanSphincs.QuantumBytes.standard_parallel_64_full' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_parallel_64_full
+
+/-- info: 'leanSphincs.QuantumBytes.standard_many_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.standard_many_parallel
+
 /-- info: 'leanSphincs.QuantumBytes.standard_many' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.standard_many

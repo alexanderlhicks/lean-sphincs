@@ -1188,3 +1188,79 @@ example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) (f : ℕ)
   rwa [Meter.allowance, Meter.constants.2.2.1, Meter.constants.2.2.2]
 
 end
+
+/-! ## Parallel multi-user bounds -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes leanSphincs.QuantumProof
+variable {n B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+section
+attribute [local instance] standardUsersKey
+
+example (a : Adversary (Fin n) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (blocks : ℕ) (hb : blocks ≤ 2^24)
+    (q d : ℕ) (hq : Many.work n b ≤ q) (hd : Many.depth n b ≤ d) :
+    hashMass .standard a b ≤ n * rootBound (scanProfile blocks) q
+      (Batch.weight (d + 812) (q + 812) * ((8340127982 / 10^9)/2)) :=
+  standard_many_parallel a b wide blocks hb q d hq hd
+
+end
+
+section
+attribute [local instance] standardUsersKey
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 21760000) :
+    hashMass .standard a b < ENNReal.ofReal (42263434 / 10^9) :=
+  standard_parallel_64_full a b wide hw hd hs
+
+end
+
+section
+attribute [local instance] standardUsersKey
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .standard a b < ENNReal.ofReal (2128955 / 10^9) :=
+  standard_parallel_64_short a b wide hw hd hs
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+
+example (a : Adversary (Fin n) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B)
+    (q d : ℕ) (hq : Many.work n b ≤ q) (hd : Many.depth n b ≤ d) :
+    hashMass .automated a b ≤ n * rootBound QuantumBound.automated q
+      (Batch.weight (d + 812) (q + 812) * ((8165926907 / 10^9)/2)) :=
+  automated_many_parallel a b wide q d hq hd
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^66) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (93161461 / 10^9) :=
+  automated_parallel_64_full a b wide hw hd hs
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .automated a b < ENNReal.ofReal (2072370 / 10^9) :=
+  automated_parallel_64_short a b wide hw hd hs
+
+end
+
+end

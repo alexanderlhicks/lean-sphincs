@@ -14,7 +14,9 @@ one key at the current 18-byte parameters and FORS 16 × 10.
 * **P1.** [FullMoment](Proof/Quantum/Certificate/FullMoment.lean) bounds coverage on
   every tape by using the load in one tree and at most 1024 choices in each
   remaining tree. Exact factorial moments and the clipped positive-part bound
-  control the expected price, eliminating the additive exceptional-tape term.
+  control the expected price. These estimates remove the additive exceptional-tape
+  term and use a slightly larger coefficient. The near-half serial guarantees
+  retain the original exceptional-tape allowance.
 * **P2.** [RequestExchange](Proof/Quantum/Bytes/RequestExchange.lean) charges
   at most the requested number of signatures in square-root success. Exchange
   vanishes at zero requests. Coverage and overflow use the full lifetime.
@@ -80,8 +82,11 @@ success is below 0.006237204 for standard and 0.051668603 for automated.
 These are serial bounds in the two-hash QROM. The register window must
 accommodate honest inputs through 688 bytes.
 
-Next preserve the original batch depth through auxiliary computation, cache
-other secret keys and sharpen the union bound. Account for target-independent
+[ParallelMultiUserSecurity](Statements/ParallelMultiUserSecurity.lean) preserves
+the original direct batch depth. The [64-key certificates](QROM.md#parallel-security-for-64-users)
+cover full lifetimes and a separate short signing budget. The simulation adds
+the auxiliary work to both budgets. Next cache other secret keys, reduce the
+depth cost of auxiliary signing and sharpen the union bound. Account for target-independent
 work once where possible. For the shared permutation, price auxiliary sponge
 calls and the resource conversion of P5 in the same experiment.
 

@@ -123,6 +123,9 @@ required.
 
 ## Further work
 
+See the [research roadmap](QROM-ROADMAP.md) for the next theorem targets,
+conditional numerical estimates and integration tests.
+
 1. Preserve the independent serial bound and improve the exceptional-tape
    estimate. The fixed tail can dominate small probabilities even after
    replacing quadratic work by depth times work.

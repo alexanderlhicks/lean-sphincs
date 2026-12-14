@@ -36,6 +36,13 @@ a shared ideal permutation, coherent signing access and multi-user security lie 
 
 ## Byte signatures and budgets
 
+The finite table covers both the adversary window and honest inputs through 688 bytes.
+[Wide](Proof/Quantum/Hops/Wide.lean) proves `keygen_allowed`, `sign_fits` and
+`le_of_mem_verifyInputLengths`, using [the scheme bounds](Proof/Quantum/SchemeFacts.lean).
+For a fitting input, `input_site` recovers its tag and bytes. This rules out aliasing
+through the [fallback cell](Proof/Quantum/Interface/Analysis.lean) on the typed calls
+used by the byte agreement proof.
+
 [Statements/ByteQuantumSecurity.lean](Statements/ByteQuantumSecurity.lean) proves the same
 numerical guarantees for [the byte game](Proof/Quantum/Bytes/Game.lean) in namespace
 `leanSphincs.ByteQrom`. The attacker receives an encoded public key and asks for signatures

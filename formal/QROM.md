@@ -16,7 +16,7 @@ lifetimes for independent ideal Keccak-256 and SHAKE256.
 
 In `leanSphincs.ByteQrom`, use `standard_scan_` with suffix `zero`, `32`, `64`,
 `work80_depth40`, `work80_depth59` or `work80_depth60`. For automated users
-the prefix is `automated_root_` for the first four rows and `automated_chord_`
+the prefix is `automated_root_` for the first five rows and `automated_chord_`
 for the last two. Zero direct points still permit signing requests and a
 final verification. See the
 [parallel guide](QROM-PARALLEL.md) for the resource formulas.
@@ -67,45 +67,52 @@ each user, the following are strict bounds on success against **any** key.
 
 | Profile | Per-key lifetime | Aggregate requests | Charged work per target | Forgery bound |
 |---|---:|---:|---:|---:|
-| Standard | 340,000 | 21,760,000 | 18,820,593,420,343,562,870 | < 0.006237204 |
+| Standard | 340,000 | 21,760,000 | 18,446,801,201,317,642,870 | < 0.005991921 |
 | Automated | 32,610,000 | 2,087,040,000 | 18,451,849,293,634,831,360 | < 0.005901462 |
 
 For arbitrary n, put w = min(points, rounds × width) and let s be the
-aggregate request cap. A valid upper bound on charged work is
+aggregate request cap. With K for deriving a key and S for a bounded
+signature, the charged work is at most
 
 ```text
+H = (n − 1) K + s S
 q = w + H
-H = (n − 1) K + s (K + S)   standard
-H = (n − 1) K + s S         automated
 ```
 
-Here n − 1 is truncated at zero. K is 565,258 for standard and 144,703,488
-for automated. For standard, S is 17,180,011,332. For automated, the
-[bounded simulation](Statements/LimitedMultiUserSecurity.lean) uses
-S = 2,446,149 with an additive loss of at most 2^-176 across the whole
-experiment. [AutomatedCost](Proof/Quantum/Bytes/AutomatedCost.lean) proves
-that every automated digest lands immediately. [AutomatedMultiUserSecurity](Statements/AutomatedMultiUserSecurity.lean)
-retains the unconditional pathwise estimate S = 12,885,044,037 when the
-simulator uses full WOTS+C searches.
+Here n − 1 is truncated at zero. The exceptional probability is added once
+to the sum of the single-target bounds.
 
-[AuxiliaryCost](Proof/Quantum/Bytes/AuxiliaryCost.lean) derives the common ceilings from the existing pathwise cost arguments for key
-generation and signing. Each ideal hash call costs one point. Its sponge cost
-in the counting proof is at least one, so that proof also bounds the number
-of points. This use of the cost argument makes no permutation security claim.
+| Simulation | K | S | Exceptional probability |
+|---|---:|---:|---:|
+| [Standard](Statements/StandardMultiUserSecurity.lean) | 565,258 | 2,625,348 | ≤ 2^-175 |
+| [Automated](Statements/LimitedMultiUserSecurity.lean) | 144,703,488 | 2,446,149 | ≤ 2^-176 |
 
-[ManyKeys](Proof/Quantum/Bytes/ManyKeys.lean) fixes a target, embeds a fresh
-challenge seed there, and generates all other public keys with direct calls
-on the same table. [Prepared](Proof/Quantum/Bytes/Prepared.lean) keeps the
-other secret keys in the simulator's classical continuation. The target
-entry contains only the public key, and the original strategy sees only
-public keys. The automated simulation reuses the generated secrets. The
-standard simulation still pays for regenerating each non-target key.
-Both preserve the challenge log and workspace, charging conservatively for
-all s requests. On a table where all simulated replies agree, every win targeting the challenge
-survives simulation. Uniform resampling and summation over the final target
-give n times the single-key root estimate at q, plus the exceptional table
-probability for the bounded simulation. The standard numerical example
-uses 37 scan blocks. Both use twelve angle doublings.
+[Prepared](Proof/Quantum/Bytes/Prepared.lean) retains the non-target secret
+keys in the simulator's classical continuation. The target entry contains
+only the challenge public key. The original strategy sees only public keys.
+The simulator conservatively charges S for all s requests. On every table
+where all simulated replies agree, each win on the challenge target survives
+the reduction. Resampling its seed and summing over the final target gives
+n times the single-key root estimate at q, plus the exceptional probability.
+The serial estimates use twelve angle doublings.
+
+[AuxiliaryCost](Proof/Quantum/Bytes/AuxiliaryCost.lean) uses pathwise sponge
+costs to bound hash calls, each of which costs at least one permutation
+call. This counting argument makes no permutation security claim.
+[MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean) and
+[ParallelMultiUserSecurity](Statements/ParallelMultiUserSecurity.lean)
+also give bounds using unlimited auxiliary searches up to the scheme limits.
+
+### Randomizer searches on the shared table
+
+In the automated profile the full top tree is kept, so the first attempt
+always lands. For standard, [ScanTail](Proof/Quantum/Bytes/ScanTail.lean)
+considers every possible choice of parameter, root, message and starting
+randomizer. These take 720 bits together. The first 179,200 attempts use
+distinct cells even across wraparound. Each block of 200 attempts misses
+with probability (255/256)^200 ≤ 1/2. A union bound over all starts costs
+at most 2^(720 − 896) = 2^-176. [Pruned](Proof/Quantum/Bytes/Pruned.lean)
+adds this to the WOTS+C loss without assuming independence.
 
 ### WOTS+C searches on the shared table
 
@@ -134,23 +141,26 @@ most 2^40 direct rounds and a window of at least 688 bytes.
 
 | Profile | Direct points | Aggregate requests | Success |
 |---|---:|---:|---:|
-| Standard | 2^72 | 21,760,000 | < 0.042263434 |
+| Standard | 2^72 | 21,760,000 | < 0.000006631 |
+| Standard | 2^80 | 21,760,000 | < 0.001696531 |
 | Automated | 2^66 | 2,087,040,000 | < 0.000008832 |
 | Automated | 2^72 | 2,087,040,000 | < 0.000565157 |
 | Automated | 2^80 | 2,087,040,000 | < 0.144679858 |
-| Standard | 2^80 | 4,096 | < 0.002128955 |
+| Standard | 2^80 | 4,096 | < 0.000033809 |
 | Automated | 2^80 | 4,096 | < 0.000031863 |
 
-The first four rows allow the full lifetime on every key. The last two share a
+The first five rows allow the full lifetime on every key. The last two share a
 smaller request cap across all keys. A width cap can only reduce effective work.
 The previous serial bounds still apply to the same experiment.
 
 For arbitrary n, use the profile-specific H above.
-Take q = w + H and d = rounds + H. In `standard_many_parallel` and
+Take q = w + H and d = rounds + H. In `standard_limited_parallel` and
 `automated_limited_parallel`, the bound is n times the root estimate with
 structural term c_p (d + 812) (q + 812) / 2^144. The exchange term uses q
-and the full target lifetime. Add 2^-176 once for the automated bounded
-simulation. The standard examples use 37 scan blocks.
+and the full target lifetime. Add the profile's exceptional probability
+once. The standard target uses 37 scan blocks for the serial row, then
+38, 32 and 34 for its three parallel rows in table order. These blocks
+belong to the target comparison. The auxiliary cap stays fixed.
 [ManyRounds](Proof/Quantum/Bytes/ManyRounds.lean) charges auxiliary computations
 to both resources. [ManyAlignment](Proof/Quantum/Bytes/ManyAlignment.lean)
 matches the serial reduction on each planted table, including lost outcomes

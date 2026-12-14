@@ -5,8 +5,9 @@
 The [byte game](Proof/Quantum/Bytes/Game.lean) treats Keccak-256 and SHAKE256 as
 independent ideal functions under one coherent tag. It enforces point, round,
 width and classical signing caps on the realized branch. Signing failures consume
-requests. A valid altered signature on an old message wins. The proof concerns
-one key at the current 18-byte parameters and FORS 16 × 10.
+requests. A valid altered signature on an old message wins. The single-key proof and its
+[multi-user extension](QROM.md#multiple-users-on-one-hash-table) use
+the current 18-byte parameters and FORS 16 × 10.
 
 * **P0.** [ParallelQuantumSecurity](Statements/ParallelQuantumSecurity.lean)
   separates work and oracle depth. The [serial bound](Statements/ByteQuantumSecurity.lean)
@@ -82,7 +83,7 @@ cap and a per-key lifetime. Freshness is per target. The exact sum over
 final targets follows from `experiment_partition`. [MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean)
 bounds each summand by a single-key simulation with explicit auxiliary costs.
 For 64 users at 2^64 direct points, including each key's full signing lifetime,
-success is below 0.006237204 for standard and 0.005901462 for automated.
+success is below 0.005991921 for standard and 0.005901462 for automated.
 These are serial bounds in the two-hash QROM. The register window must
 accommodate honest inputs through 688 bytes.
 
@@ -94,11 +95,14 @@ charges just one randomizer attempt on every automated signing path. [CounterTai
 bounds the probability of any WOTS+C search needing more than 768,000
 trials by 2^-176 in the two-hash model. [LimitedMultiUserSecurity](Statements/LimitedMultiUserSecurity.lean)
 uses this in both automated bounds. [Prepared](Proof/Quantum/Bytes/Prepared.lean)
-retains all non-target secret keys in the reduction. Automated requests
-cost at most 2,446,149 calls each after the initial setup. At 2^80 points
-and 2^40 rounds, the 64-key automated estimate is below 0.144679858
-at full lifetimes. Derive a simultaneous randomizer bound for the pruned
-standard profile and apply the same cached-key reduction.
+retains all non-target secret keys in the reduction. [StandardMultiUserSecurity](Statements/StandardMultiUserSecurity.lean)
+also bounds the standard randomizer search simultaneously over every
+public key, message and starting point. After setup each simulated request
+costs at most 2,625,348 calls for standard and 2,446,149 for automated.
+At 2^80 points and 2^40 rounds, full lifetimes on all 64 keys give strict
+bounds of 0.001696531 and 0.144679858 respectively. The simulation still
+charges each auxiliary call as one sequential round. Parallel evaluation
+of independent tree nodes and counter trials could reduce that cost.
 For the shared permutation, price auxiliary sponge
 calls and the resource conversion of P5 in the same experiment.
 

@@ -233,6 +233,38 @@ def check_limited():
               "aggregate requests", requests, upper(value, 12))
 
 
+def check_pruned():
+    # Union over parameter, root, message and all starting randomizers.
+    assert 255**200 * 2 <= 256**200
+    assert 896*200 == 179200
+    assert 896 - (3*144 + 288) == 176
+    slots = 340000
+    sign = 17180011332 - (2**32-179200) - 3*(2**32-768000)
+    assert sign == 2625348
+    for bits, requests, blocks, cap in (
+        (64, 64*slots, 37, 5991921), (72, 64*slots, 38, 6631),
+        (80, 64*slots, 32, 1696531), (80, 4096, 34, 33809),
+    ):
+        extra = 63*565258 + requests*sign
+        work = 2**bits + extra
+        if bits == 64:
+            h = (work + 812 + 2**K - 1) // 2**K
+            a = endpoint(h*h*F(CHECKS["standard"][1], 10**9) / (2*D), True)
+            for _ in range(K):
+                assert 0 <= a <= 1
+                a = endpoint(2*a*(2-a), True)
+            assert 0 <= a <= 1
+            structural = a*(2-a)
+        else:
+            depth = 2**40 + extra
+            structural = F(CHECKS["standard"][2], 10**9) * (depth + 812) * (work + 812) / D
+        profile = slots, 256*blocks, slots * F(36716, 100000)**blocks
+        value = 64 * root_bound(profile, work, structural, slots) + F(1, 2**175)
+        assert value < F(cap, 10**9)
+        print("standard cached, 64 users, points exponent", bits,
+              "aggregate requests", requests, upper(value, 12))
+
+
 def check_counter_tail():
     # Every 58-byte prefix, including prefixes never produced by honest keys.
     accepted = 12971737023669964696945882972726250491320
@@ -245,6 +277,7 @@ def check_counter_tail():
 def main():
     check_counter_tail()
     check_limited()
+    check_pruned()
     check_many()
     check_scans()
     check_small_ledgers()

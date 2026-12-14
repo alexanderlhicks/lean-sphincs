@@ -1238,6 +1238,39 @@ example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
 
 end
 
+/-! ## Cached keys and bounded searches for the standard profile -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+attribute [local instance] standardUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^64)
+    (hs : b.requests ≤ 21760000) :
+    hashMass .standard a b < ENNReal.ofReal (5991921 / 10^9) :=
+  standard_cached_64_work64 a b wide hw hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 21760000) :
+    hashMass .standard a b < ENNReal.ofReal (6631 / 10^9) :=
+  standard_cached_64_work72 a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 21760000) :
+    hashMass .standard a b < ENNReal.ofReal (1696531 / 10^9) :=
+  standard_cached_64_work80_full a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .standard a b < ENNReal.ofReal (33809 / 10^9) :=
+  standard_cached_64_work80 a b wide hw hd hs
+
+end
+
 /-! ## Joint permutation work over all keys and all signing replies -/
 
 section

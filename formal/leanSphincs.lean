@@ -386,9 +386,11 @@ public import Proof.Quantum.Bytes.ParallelTransfer
 public import Proof.Quantum.Bytes.PermutationCost
 public import Proof.Quantum.Bytes.PermutationExperiment
 public import Proof.Quantum.Bytes.Prepared
+public import Proof.Quantum.Bytes.Pruned
 public import Proof.Quantum.Bytes.RequestExchange
 public import Proof.Quantum.Bytes.RoundCompiler
 public import Proof.Quantum.Bytes.RoundReplay
+public import Proof.Quantum.Bytes.ScanTail
 public import Proof.Quantum.Bytes.Transfer
 public import Proof.Quantum.Bytes.Window
 public import Proof.Quantum.Certificate.Bonferroni
@@ -700,6 +702,7 @@ public import Statements.RandomPermutationModel
 public import Statements.RootSecurity
 public import Statements.Security
 public import Statements.SeedRecovery
+public import Statements.StandardMultiUserSecurity
 
 /-!
 # leanSPHINCS

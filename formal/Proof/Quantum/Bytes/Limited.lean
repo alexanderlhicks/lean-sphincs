@@ -35,9 +35,10 @@ def layer (secretKey : SecretKey) (index : Index) (lay : Layer) : m (Option (Lay
   let path ← layerPath secretKey lay tree leaf
   return some ⟨counter, values, path⟩
 
-def limited (secretKey : SecretKey) (message : Message) : m (Option Signature) := do
+def limited (secretKey : SecretKey) (message : Message)
+    (attempts : ℕ := digestAttemptLimit) : m (Option Signature) := do
   let base ← deriveRandomizer secretKey.prf secretKey.parameter message
-  let some (randomness, _) ← signDigestLoop secretKey message digestAttemptLimit base
+  let some (randomness, _) ← signDigestLoop secretKey message attempts base
     | return none
   let digest ← messageDigest secretKey.parameter secretKey.root message randomness
   let index := digestIndex digest
@@ -67,8 +68,8 @@ theorem map_layer (secretKey : SecretKey) (index : Index) (lay : Layer) :
   | none => simp only [φ.map_pure]
   | some pair => simp only [φ.map_bind, φ.map_pure, map_layerPath]
 
-theorem map_limited (secretKey : SecretKey) (message : Message) :
-    φ.map (limited secretKey message) = limited secretKey message := by
+theorem map_limited (secretKey : SecretKey) (message : Message) (k : ℕ) :
+    φ.map (limited secretKey message k) = limited secretKey message k := by
   simp only [limited, φ.map_bind, map_deriveRandomizer, map_signDigestLoop]
   congr 1
   funext base
@@ -101,8 +102,10 @@ theorem layer_eq (sk : Seeded.SecretKey) (index : Index) (l : Layer) :
     simp only [otsSign_eq T _ _ _ _ _ _ good (Cost.rootPayload_length _)]
     rfl
 
-theorem limited_eq (sk : Seeded.SecretKey) (m : Message) :
-    simulateQ (tableImpl T) (limited sk m) =
+theorem limited_eq_of_digest (sk : Seeded.SecretKey) (m : Message) (k : ℕ)
+    (hd : ∀ r, simulateQ (tableImpl T) (Seeded.signDigestLoop sk m k r) =
+      simulateQ (tableImpl T) (Seeded.signDigestLoop sk m digestAttemptLimit r)) :
+    simulateQ (tableImpl T) (limited sk m k) =
       simulateQ (tableImpl T) (Seeded.sign sk m) := by
   have hl (index : Index) :
       simulateQ (tableImpl T) (sequenceLayers fun l => layer sk index l) =
@@ -117,12 +120,17 @@ theorem limited_eq (sk : Seeded.SecretKey) (m : Message) :
   rw [simulateQ_bind, simulateQ_bind]
   congr 1
   funext base
-  rw [simulateQ_bind, simulateQ_bind]
+  rw [simulateQ_bind, simulateQ_bind, hd]
   congr 1
   funext landed
   cases landed with
   | none => rfl
   | some pair => simp only [simulateQ_bind, hl]; rfl
+
+theorem limited_eq (sk : Seeded.SecretKey) (m : Message) :
+    simulateQ (tableImpl T) (limited sk m) =
+      simulateQ (tableImpl T) (Seeded.sign sk m) :=
+  limited_eq_of_digest T good sk m digestAttemptLimit (fun _ => rfl)
 
 end
 
@@ -166,10 +174,10 @@ theorem layer_queries (sk : Seeded.SecretKey) (hseed : sk.seed = seed) (index : 
 
 /-- Signing with a key whose seed is `seed` asks only queries satisfying `Q`, as soon as the digest
 calls and the randomizer calls of the key do. -/
-theorem limited_queries (sk : Seeded.SecretKey) (hseed : sk.seed = seed) (h132 : 132 ∈ L)
+theorem limited_queries (k : ℕ) (sk : Seeded.SecretKey) (hseed : sk.seed = seed) (h132 : 132 ∈ L)
     (hR : ∀ m, AllQueriesSatisfy (oracleHash (randomizerHashInput sk.prf sk.parameter m) :
       OracleComp spec HashOutput) Q) (m : Message) :
-    AllQueriesSatisfy (limited sk m : OracleComp spec (Option Signature)) Q := by
+    AllQueriesSatisfy (limited sk m k : OracleComp spec (Option Signature)) Q := by
   subst hseed
   unfold limited deriveRandomizer
   refine allQueriesSatisfy_bind
@@ -185,13 +193,13 @@ theorem limited_queries (sk : Seeded.SecretKey) (hseed : sk.seed = seed) (h132 :
 
 end
 
-theorem limited_inputs (sk : Seeded.SecretKey) (m : Message) :
-    AllQueriesSatisfy (limited sk m : OracleComp HashesSpec (Option Signature))
+theorem limited_inputs (k : ℕ) (sk : Seeded.SecretKey) (m : Message) :
+    AllQueriesSatisfy (limited sk m k : OracleComp HashesSpec (Option Signature))
       (Sum.elim (fun x => x.length ∈ verifyInputLengths ∨ IsPrfInput sk.prf x)
         (IsSeedInput sk.seed)) :=
   limited_queries (keccakAdmits_hashes fun _ h => Or.inl h)
     tweakLengths_subset_verifyInputLengths
-    (shakeAdmits_hashes (isSeedInput_keygenHashInput · · sk.seed)) sk rfl
+    (shakeAdmits_hashes (isSeedInput_keygenHashInput · · sk.seed)) k sk rfl
     (Finset.mem_insert_self _ _)
     (fun m => (allQueriesSatisfy_query_iff (spec := HashesSpec) (.inl _) _).2
       (Or.inr (isPrfInput_randomizerHashInput _ _ m))) m
@@ -200,9 +208,10 @@ def fastReply (s : MasterSeed) (m : Message) : OracleComp HashesSpec (Option Sig
   let z ← derive s
   limited z.2 m
 
-theorem limited_fits (shape : KeyShape) (sk : Seeded.SecretKey) (m : Message) :
-    AllQueriesSatisfy (limited sk m : OracleComp HashesSpec _) (Eager.fits 0) := by
-  apply (limited_inputs sk m).mono
+theorem limited_fits (shape : KeyShape) (sk : Seeded.SecretKey) (m : Message)
+    (k : ℕ := digestAttemptLimit) :
+    AllQueriesSatisfy (limited sk m k : OracleComp HashesSpec _) (Eager.fits 0) := by
+  apply (limited_inputs k sk m).mono
   rintro (b | b) hb
   · rcases hb with h | h
     · exact Eager.le_of_mem_verifyInputLengths shape b h

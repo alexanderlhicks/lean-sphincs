@@ -26,11 +26,13 @@ one key at the current 18-byte parameters and FORS 16 × 10.
 
 ### P3. Improve the estimates
 
+[BatchCurve](Proof/Quantum/Bytes/BatchCurve.lean) proves the normalized
+endpoint bound, including irregular widths. At 2^80 points and 2^60
+rounds the resulting bounds are below half for both profiles.
+
 Preserve previous estimates by taking the minimum on the same game. Separate
 the price of forbidden cells from hidden overrides. Try sharper averages of
-the positive part of coverage before changing the operator argument. For
-curvature, prove a bound on the normalized endpoint chord across adaptive
-widths. Test uneven schedules, repeated cells, width one and zero-width calls.
+the positive part of coverage before changing the operator argument. For curvature, investigate several adaptive blocks. Test uneven schedules, repeated cells, width one and zero-width calls.
 The total point budget alone does not imply equal work in each block.
 Also bound scan overflow and coverage using the number of requests actually
 permitted. Compare at full lifetimes and at zero and one request.

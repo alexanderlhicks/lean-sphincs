@@ -225,9 +225,17 @@ theorem program (h : History) (x : Strategy B E) (b : Budget)
     exact sameVerify v z _ _ h ρ
   | act op next ih =>
     rw [Strategy.compile, actN, bat, Strategy.roundProgram, QuantumComp₂.bind_eq,
-      leafMass_act_bind, tsum_fintype]
+      leafMass_act_bind, tsum_fintype, Fintype.sum_option]
+    simp only [QuantumComp₂.pure_eq, leafMass_pure, Stop.score, Outcome.win, Bool.false_eq_true,
+      ↓reduceIte, mul_zero, zero_add]
     refine Finset.sum_congr rfl fun i _ => ?_
-    erw [BasisRun.frame (A := RoundWorkspace B E) (W := RoundWorkspace B E) op ρ z]
+    erw [BasisRun.frame (A := RoundWorkspace B E) (W := RoundWorkspace B E)
+      (op.complete (restState _)) ρ z]
+    have hp : (op.complete (restState _)).post ρ (some i) = op.post ρ i := by
+      apply SubState.ext
+      rw [DSubInstrument.matrix_post, SubInstrument.complete_branch_some]
+      rfl
+    rw [hp]
     exact ih i h b hl _
   | sign m next ih =>
     by_cases hb : 0 < b.requests
@@ -248,18 +256,18 @@ theorem fixed (a : Attacker B E) : Fixed L read a := by
   intro b hb t ω z
   let u := visibleOf t ω
   rw [serial, rounds, compile, Attacker.roundRun, leafMass_act_bind, leafMass_act_bind,
-    tsum_fintype, Fintype.sum_option, tsum_fintype, Fintype.sum_unique]
-  simp only [leafMass_pure, Stop.score, Outcome.win, Bool.false_eq_true, ↓reduceIte,
+    tsum_fintype, Fintype.sum_option, tsum_fintype, Fintype.sum_option]
+  simp only [QuantumComp₂.pure_eq, leafMass_pure, Stop.score, Outcome.win, Bool.false_eq_true, ↓reduceIte,
     mul_zero, zero_add, Fintype.sum_unique]
   erw [BasisRun.frame (A := QReg.of Unit) (W := RoundWorkspace B (E × WideAncilla))
     _ (SubState.basis ()) z, BasisRun.frame (A := QReg.of Unit) (W := RoundWorkspace B E)
     _ (SubState.basis ()) z]
-  have hp (σ : SubState (Workspace B (E × WideAncilla))) :
+  have hp {A : Type} [Fintype A] [DecidableEq A] (σ : SubState A) :
       ((prepare σ).complete (restState _)).post (SubState.basis ()) (some ()) = σ := by
     apply SubState.ext
     rw [DSubInstrument.matrix_post, SubInstrument.complete_branch_some,
       ← DSubInstrument.matrix_post, prepare_unit]
-  erw [hp, prepare_unit, min_eq_left hb]
+  erw [hp, hp, min_eq_left hb]
   exact (program u z read start (a.main (Spec.encPublicKey u.publicKey)) b (by simpa using hb) a.initial).le
 
 end

@@ -8,6 +8,7 @@ module
 
 public import Statements.AllHistorySecurity
 public import Proof.Quantum.Bytes.RequestExchange
+public import Proof.Quantum.Bytes.BatchCurve
 
 /-! # Byte security with signing exchange charged in square-root success -/
 
@@ -121,6 +122,56 @@ theorem standard_root_parallel :
       (by dsimp only [requested]; decide) Certificate.standard_parallel_mean
       (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
 
+/-- The normalized endpoint chord improves the structural term for adaptive widths. -/
+theorem standard_chord_parallel :
+    advantage .standard a b ≤ rootBound (requested standard b) b.total
+      (curved 0 1 (((b.rounds + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (b.total + 812 : ℕ)))) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .standard b
+  refine (advantage_le .standard a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .standard) b').main pk).Within b.total b'.requests :=
+    fun pk => (a.main (Spec.encPublicKey pk)).within (decode .standard) b'
+  exact finish KeyShape.standard
+    (RequestExchange.exchange (decode .standard) a b' le_rfl (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.standard_le _)
+    (parallel_curved_cut KeyShape.standard ⟨by decide, by decide⟩ (decode .standard) a b'
+      (by dsimp only [requested]; decide) Certificate.standard_parallel_mean
+      (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+/-- Full signing lifetime at 2^80 points in 2^59 adaptive rounds. -/
+theorem standard_chord_work80_depth59 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (243664295 / 10^9) := by
+  refine (standard_chord_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot standard (2^80)
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (2^80 + 812 : ℕ))))
+    (173775908198 / 10^16) (4936062586238238 / 10^16) (243664295 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound standard (min (2^80) (2^59 * 2^21))
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) *
+      (min (2^80) (2^59 * 2^21) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^59 * 2^21) = 2^80 by decide]
+  push_cast
+  exact hc
+
+/-- Full signing lifetime at 2^80 points in 2^60 adaptive rounds. -/
+theorem standard_chord_work80_depth60 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (453353933 / 10^9) := by
+  refine (standard_chord_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot standard (2^80)
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (2^80 + 812 : ℕ))))
+    (173775908198 / 10^16) (6732982485342324 / 10^16) (453353933 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound standard (min (2^80) (2^60 * 2^20))
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) *
+      (min (2^80) (2^60 * 2^20) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^60 * 2^20) = 2^80 by decide]
+  push_cast
+  exact hc
+
 theorem standard_root_64 (h : b.total ≤ 2^64) :
     advantage .standard a b < ENNReal.ofReal (93631000 / 10^12) := by
   refine (standard_root_serial a b 12 _ h).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
@@ -180,6 +231,56 @@ theorem automated_root_parallel :
     (parallel_cut KeyShape.automated ⟨by decide, by decide⟩ (decode .automated) a b'
       (by dsimp only [requested]; decide) Certificate.automated_parallel_mean
       (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+/-- The normalized endpoint chord improves the structural term for adaptive widths. -/
+theorem automated_chord_parallel :
+    advantage .automated a b ≤ rootBound (requested automated b) b.total
+      (curved 0 1 (((b.rounds + 812 : ℕ) : ℚ) * ((8165926907 / 10^9) * (b.total + 812 : ℕ)))) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .automated b
+  refine (advantage_le .automated a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .automated) b').main pk).Within b.total b'.requests :=
+    fun pk => (a.main (Spec.encPublicKey pk)).within (decode .automated) b'
+  exact finish KeyShape.automated
+    (RequestExchange.exchange (decode .automated) a b' le_rfl (by rw [digestBits_eq]; dsimp only [requested]; decide)
+      (min_le_right _ _)) cap (Overflow.automated_le _)
+    (parallel_curved_cut KeyShape.automated ⟨by decide, by decide⟩ (decode .automated) a b'
+      (by dsimp only [requested]; decide) Certificate.automated_parallel_mean
+      (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+/-- Full signing lifetime at 2^80 points in 2^59 adaptive rounds. -/
+theorem automated_chord_work80_depth59 (s : ℕ) :
+    advantage .automated a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (238907181 / 10^9) := by
+  refine (automated_chord_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (2^80)
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8165926907 / 10^9) * (2^80 + 812 : ℕ))))
+    (18803146770 / 10^16) (4887794413101323 / 10^16) (238907181 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound automated (min (2^80) (2^59 * 2^21))
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8165926907 / 10^9) *
+      (min (2^80) (2^59 * 2^21) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^59 * 2^21) = 2^80 by decide]
+  push_cast
+  exact hc
+
+/-- Full signing lifetime at 2^80 points in 2^60 adaptive rounds. -/
+theorem automated_chord_work80_depth60 (s : ℕ) :
+    advantage .automated a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (445253447 / 10^9) := by
+  refine (automated_chord_parallel a _).trans_lt ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (2^80)
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8165926907 / 10^9) * (2^80 + 812 : ℕ))))
+    (18803146770 / 10^16) (6672712621582613 / 10^16) (445253447 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound automated (min (2^80) (2^60 * 2^20))
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8165926907 / 10^9) *
+      (min (2^80) (2^60 * 2^20) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^60 * 2^20) = 2^80 by decide]
+  push_cast
+  exact hc
 
 theorem automated_root_64 (h : b.total ≤ 2^64) :
     advantage .automated a b < ENNReal.ofReal (92159319 / 10^12) := by

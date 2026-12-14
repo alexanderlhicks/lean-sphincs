@@ -40,6 +40,23 @@ and `rpow_inv_two_tsum_le_of_le_add` to aggregate outcome branches.
 budget through adaptive signing and later coherent queries. The probability
 comparison remains useful near half success. See [the examples](QROM.md).
 
+## Curvature for adaptive parallel queries
+
+[BatchCurve](Proof/Quantum/Bytes/BatchCurve.lean) and the two
+`chord_parallel` theorems in [RootSecurity](Statements/RootSecurity.lean)
+give a seventh estimate for the same game. In the root comparison replace
+`x_parallel` by `1 − (1 − min(1, x_parallel / 2))²`. For a squared chord
+bound x between zero and two this is `x − x²/4`. Use the cap of one
+above two. The coefficient and all other terms are unchanged.
+
+The round compiler sends missing initial or local probability to an
+explicit losing leaf. The [agreement proof](Proof/Quantum/Bytes/Alignment.lean)
+preserves every other branch. This permits a single chord between normalized
+win/loss distributions. The reference never wins. The sum of square roots
+of the rank costs controls that chord. The point and round inequality handles
+irregular widths, and Jensen's inequality averages the clamped curve over
+all tapes. No uniform split of work across blocks is needed.
+
 ## Original certificates
 
 [ParallelQuantumSecurity](Statements/ParallelQuantumSecurity.lean) proves a

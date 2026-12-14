@@ -307,6 +307,30 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.ByteQrom.automated_minimum
 
+/-- info: 'leanSphincs.ByteQrom.standard_chord_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_chord_parallel
+
+/-- info: 'leanSphincs.ByteQrom.standard_chord_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_chord_work80_depth59
+
+/-- info: 'leanSphincs.ByteQrom.standard_chord_work80_depth60' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_chord_work80_depth60
+
+/-- info: 'leanSphincs.ByteQrom.automated_chord_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_chord_parallel
+
+/-- info: 'leanSphincs.ByteQrom.automated_chord_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_chord_work80_depth59
+
+/-- info: 'leanSphincs.ByteQrom.automated_chord_work80_depth60' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_chord_work80_depth60
+
 open Lean in
 run_cmd do
   let env ← getEnv

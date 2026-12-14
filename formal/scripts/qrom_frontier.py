@@ -103,6 +103,12 @@ def root_bound(profile, q, x, requests):
     return (endpoint(x + overflow, True, root=True) + price + F(2 * q, 2**128))**2
 
 
+CHORD = {
+    "standard": {59: 243664295, 60: 453353933},
+    "automated": {59: 238907181, 60: 445253447},
+}
+
+
 def main():
     check_small_ledgers()
     for name, (bits, cs, cp, serial, shallow, deep, rs, rp) in CHECKS.items():
@@ -119,6 +125,14 @@ def main():
             value = parallel_estimate(parallel, 2**80, 2**d, 2**(80-d), True)
             assert value < F(target, 10**9)
             print(name, "all-history depth", d, upper(value))
+        for d, target in CHORD[name].items():
+            cost = cp * (2**d + 812) * (2**80 + 812) / D
+            assert 0 <= cost <= 2
+            x = cost * (1 - cost/4)
+            bound = root_bound(profile, 2**80, x, n)
+            assert bound < F(target, 10**9)
+            assert bound < root_bound(profile, 2**80, cost, n)
+            print(name, "chord, work 2^80, depth exponent", d, upper(bound, 12))
         h = (q + 812 + 2**K - 1) // 2**K
         a = endpoint(h*h*cs / (2*D), True)
         for _ in range(K):

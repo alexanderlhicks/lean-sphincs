@@ -9,10 +9,11 @@ lifetimes for independent ideal Keccak-256 and SHAKE256.
 |---|---|---|---:|---:|
 | 2^64 | unrestricted | unrestricted | < 0.000093631000 | < 0.000092159319 |
 | 2^80 | 2^40 | 2^40 | < 0.000000530065 | < 0.000000489355 |
-| 2^80 | 2^59 | 2^21 | < 0.260646385 | < 0.255187097 |
+| 2^80 | 2^59 | 2^21 | < 0.243664295 | < 0.238907181 |
+| 2^80 | 2^60 | 2^20 | < 0.453353933 | < 0.445253447 |
 
 In `leanSphincs.ByteQrom`, use the profile prefix and `root_64`,
-`root_work80_depth40` or `all_work80_depth59` respectively. See the
+`root_work80_depth40`, `chord_work80_depth59` or `chord_work80_depth60` respectively. See the
 [parallel guide](QROM-PARALLEL.md) for the resource formulas.
 Run `python3 -B scripts/qrom_frontier.py` here for independent arithmetic checks.
 

@@ -364,6 +364,7 @@ public import Proof.Quantum.Bound
 public import Proof.Quantum.Bytes.Alignment
 public import Proof.Quantum.Bytes.AllHistory
 public import Proof.Quantum.Bytes.Batch
+public import Proof.Quantum.Bytes.BatchCurve
 public import Proof.Quantum.Bytes.Endpoint
 public import Proof.Quantum.Bytes.Game
 public import Proof.Quantum.Bytes.Honest

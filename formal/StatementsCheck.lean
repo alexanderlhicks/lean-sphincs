@@ -1002,3 +1002,31 @@ example (h : b.total ≤ 2 ^ 64) : advantage .automated a b < 376 / 1000000 :=
 end
 
 end
+
+/-! ## Normalized endpoint comparisons -/
+
+section
+open leanSphincs leanSphincs.ByteQrom
+attribute [local instance] standardUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E] (a : Attacker B E) (s : ℕ)
+
+example : advantage .standard a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (243664295 / 10^9) :=
+  standard_chord_work80_depth59 a s
+
+example : advantage .standard a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (453353933 / 10^9) :=
+  standard_chord_work80_depth60 a s
+
+end
+
+section
+open leanSphincs leanSphincs.ByteQrom
+attribute [local instance] automatedUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E] (a : Attacker B E) (s : ℕ)
+
+example : advantage .automated a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (238907181 / 10^9) :=
+  automated_chord_work80_depth59 a s
+
+example : advantage .automated a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (445253447 / 10^9) :=
+  automated_chord_work80_depth60 a s
+
+end

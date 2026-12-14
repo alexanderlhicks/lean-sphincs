@@ -71,7 +71,9 @@ def Strategy.roundProgram (read : Candidate → SignedMessage) (pk : PublicKey) 
             next.roundProgram read pk (b.spend k)
       else pure .lost
   | .act op next, b =>
-      QComp.act op >>= fun i => (next i).roundProgram read pk b
+      QComp.act (op.complete (restState _)) >>= fun
+        | none => pure .lost
+        | some i => (next i).roundProgram read pk b
 
 inductive Resource where
   | rounds
@@ -136,20 +138,66 @@ theorem Strategy.roundProgram_budget (shape : KeyShape) (read : Candidate → Si
     · exact QuantumComp.isQueryChargeBound_pure _ _ _
   | act op next ih =>
     rw [roundProgram, QuantumComp₂.bind_eq, QComp.isQueryChargeBound_act_bind_iff]
-    exact fun i => ih i b
+    rintro (_ | i)
+    · exact QuantumComp.isQueryChargeBound_pure _ _ _
+    · exact ih i b
 
 /-- Prepare the actual initial adversary substate before starting its byte strategy. -/
 def Attacker.roundRun (read : Candidate → SignedMessage) (a : Attacker B E) (pk : PublicKey)
     (b : Budget) : QComp (Batch.spec B) (QReg.of Unit) (RoundWorkspace B E) Outcome :=
-  (QComp.act (prepare a.initial)).bind fun _ =>
-    (a.main (Spec.encPublicKey pk)).roundProgram read pk { b with requests := min b.requests signatureLimit }
+  (QComp.act ((prepare a.initial).complete (restState _))).bind fun (o : Option Unit) => match o with
+    | none => pure .lost
+    | some _ => (a.main (Spec.encPublicKey pk)).roundProgram read pk { b with requests := min b.requests signatureLimit }
 
 theorem Attacker.roundRun_budget (shape : KeyShape) (read : Candidate → SignedMessage)
     (a : Attacker B E) (pk : PublicKey) (b : Budget) (r : Resource) :
     (a.roundRun read pk b).IsQueryChargeBound r.charge (r.cap b + 812) := by
   rw [roundRun, QComp.isQueryChargeBound_act_bind_iff]
-  intro _
+  rintro (_ | _)
+  · exact QuantumComp.isQueryChargeBound_pure _ _ _
   cases r <;> exact Strategy.roundProgram_budget shape read pk _ _ _
+
+/-- Every missing outcome is recorded as a loss, so both sides of a comparison have
+unit total mass whenever the workspace admits a state. -/
+theorem Attacker.roundRun_lossless [Nonempty E] (read : Candidate → SignedMessage)
+    (a : Attacker B E) (pk : PublicKey) (b : Budget) :
+    (a.roundRun read pk b).Lossless .instruments := by
+  have := nonempty_workspace B E
+  have complete (x : Strategy B E) (c : Budget) :
+      (x.roundProgram read pk c).Lossless .instruments := by
+    induction x generalizing c with
+    | finish g =>
+      rw [Strategy.roundProgram, QuantumComp₂.map_eq, QuantumComp₂.map_eq_bind_pure]
+      exact QuantumComp₂.lossless_bind (OracleComp.lossless_toQuantumAt
+        (fun _ => QComp.lossless_callBasis _ _ _ _) _) fun _ => QuantumComp₂.lossless_pure _
+    | sign m next ih =>
+      rw [Strategy.roundProgram]
+      split
+      · rw [QuantumComp₂.bind_eq]
+        refine QuantumComp₂.lossless_bind (QComp.lossless_callBasis _ _ _ _) ?_
+        intro r
+        cases r with
+        | reply s => exact ih _ _
+        | overflow => exact QuantumComp₂.lossless_pure _
+      · exact QuantumComp₂.lossless_pure _
+    | @batch k F l next ih =>
+      rw [Strategy.roundProgram]
+      split
+      · refine (QuantumComp.lossless_queryBind_iff _ _ _ _).mpr fun _ => ?_
+        rw [QComp.lossless_act_bind_iff]
+        exact ⟨SubInstrument.lossless_relabel _, fun _ => ih _⟩
+      · exact QuantumComp₂.lossless_pure _
+    | act op next ih =>
+      rw [Strategy.roundProgram, QuantumComp₂.bind_eq, QComp.lossless_act_bind_iff]
+      refine ⟨SubInstrument.complete_lossless _ _ (trace_restState (Workspace B E)), ?_⟩
+      rintro (_ | i)
+      · exact QuantumComp₂.lossless_pure _
+      · exact ih i c
+  rw [roundRun, QComp.lossless_act_bind_iff]
+  refine ⟨SubInstrument.complete_lossless _ _ (trace_restState (Workspace B E)), ?_⟩
+  rintro (_ | _)
+  · exact QuantumComp₂.lossless_pure _
+  · exact complete _ _
 
 /-- The fixed-tape planted game for the compiled byte adversary. Its work and depth
 depend on the adversary's limits and the serial verifier cost. Terminal rejection on

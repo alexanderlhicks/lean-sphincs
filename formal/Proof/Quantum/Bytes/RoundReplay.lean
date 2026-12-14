@@ -180,13 +180,17 @@ theorem program (read : Candidate → SignedMessage) (p : Strategy B E) (b : Bud
     · exact ret c .lost (fun _ => rfl)
   | act op next ih =>
     rw [Strategy.roundProgram, QuantumComp₂.bind_eq]
-    exact act c _ _ fun i => ih i b left
+    refine act c _ _ ?_
+    rintro (_ | i)
+    · exact ret c .lost (fun _ => rfl)
+    · exact ih i b left
 
 theorem compiled (read : Candidate → SignedMessage) (a : Attacker B E) (b : Budget) :
     Safe c 0 (a.roundRun read c.v.publicKey b) := by
   rw [Attacker.roundRun]
   refine act c _ _ ?_
-  intro _
+  rintro (_ | _)
+  · exact ret c .lost (fun _ => rfl)
   exact program c _ _ _ (by simp)
 
 theorem fixed (shape : KeyShape) (v : Visible signatureLimit L) (wf : v.WellFormed)

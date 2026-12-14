@@ -443,6 +443,22 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.automated_many_64
 
+/-- info: 'leanSphincs.QuantumBytes.Meter.counted_scheme' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.counted_scheme
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.sign_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.sign_le
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.total_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.total_le
+
+/-- info: 'leanSphincs.QuantumBytes.Meter.metered_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.QuantumBytes.Meter.metered_eq
+
 open Lean in
 run_cmd do
   let env ← getEnv

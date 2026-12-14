@@ -1173,3 +1173,18 @@ example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
   automated_many_64 a b wide hw hs
 
 end
+
+/-! ## Joint permutation work over all keys and all signing replies -/
+
+section
+open leanSphincs leanSphincs.ByteQrom leanSphincs.QuantumBytes
+variable {I A : Type} [Fintype I] [DecidableEq I] [Fintype A] [DecidableEq A]
+
+example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) (f : ℕ)
+    (h : Fintype.card I * Spec.keygenCalls p.b +
+      (b.total + b.requests * 17179940477 + 829) ≤ f) :
+    Meter.metered p a b f = permutationAdvantage p a b := by
+  apply Meter.metered_eq
+  rwa [Meter.allowance, Meter.constants.2.2.1, Meter.constants.2.2.2]
+
+end

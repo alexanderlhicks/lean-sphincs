@@ -195,12 +195,9 @@ numerical regressions and integration tests.
 
 1. Tighten the batch estimate for uneven widths and the coverage and overflow
    terms for short signing budgets. Retain the certified minimum as a baseline.
-2. A quantum random permutation theorem needs one shared permutation and its
-   inverse. Specify whether the interface is XOR or in-place and whether direction
-   is coherently selected per lane. Account for sponge absorption, squeezing and
-   all permutation calls. Either prove the scheme directly in that model or prove
-   an appropriate quantum simulation theorem with explicit losses. Counting one
-   whole hash as one permutation call cannot establish this transfer.
+2. Prove an explicit success bound in the shared permutation game, either
+   directly or by a joint comparison theorem. See the [work accounting](#joint-work-in-the-shared-permutation-game)
+   and the remaining obligations below.
 
 ## VCVio results reviewed
 
@@ -264,3 +261,43 @@ fits, the compiled program loses on the second. Zero-width calls still spend
 rounds. The equality allows an upper bound for every in-place adversary to
 bound XOR adversaries after the stated rescaling. It gives no converse
 simulation or numerical permutation security estimate by itself.
+
+## Joint work in the shared-permutation game
+
+[PermutationCost](Proof/Quantum/Bytes/PermutationCost.lean) places one
+counter around the entire experiment. It charges the actual sponge calls
+of each key, the direct XOR lanes, every signing request and the verifier.
+`Meter.counted_scheme` identifies both the values and the counts with
+`Spec.scheme` on each permutation, including malformed signature bytes
+and a failed signing reply. `Meter.metered_eq` proves that an initial
+allowance of
+
+```text
+users × keygenCalls + min(points, rounds × width) + requests × 17179940477 + 829
+```
+
+preserves the original winning probability. Each standard key costs 565,258
+permutation calls and each automated key 144,703,488. The per-request ceiling
+includes the full four searches of 2^32 attempts and 71,293 further calls.
+The verifier ceiling is 829 permutations. The 812 used in the hash game
+counts a different resource. These are worst-case work bounds. The depth
+counter covers the direct batches alone.
+
+### Outstanding library and proof obligations
+
+The inspected [VCVio permutation model](https://github.com/Verified-zkEVM/VCVio/blob/cc9eba74db5b6f118e3a4fafa86b0b9663b64f29/VCVio/Quantum/Oracle/Permutation/Model.lean)
+has separate forward and inverse ports. Here the direction is a coherent bit
+within each lane. VCVio maps its forward port to true. Our true bit selects
+the inverse. A conversion must handle the control register and charge any
+additional calls. An equality on each classical input alone cannot justify
+measuring a direction register.
+
+At the reviewed revision of #1509,
+[`perm_commutator_bound_target`](https://github.com/Verified-zkEVM/VCVio/blob/cc9eba74db5b6f118e3a4fafa86b0b9663b64f29/VCVio/Quantum/Oracle/Permutation/Commutator.lean#L80-L100)
+and the [two duplex state-restoration targets](https://github.com/Verified-zkEVM/VCVio/blob/cc9eba74db5b6f118e3a4fafa86b0b9663b64f29/VCVio/Quantum/Oracle/Permutation/DuplexStateRestoration.lean#L481-L516)
+end in `sorry`. None is imported here. A usable quantitative comparison needs
+explicit constants and an analysis of the joint distribution seen through
+the byte sponges and the direct bidirectional gate. In particular, it must
+allow a coherent query before disclosure, a classical signing reply and
+later access to the same addresses. The work bound alone gives no probability
+loss for this comparison.

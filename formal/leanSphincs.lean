@@ -377,6 +377,7 @@ public import Proof.Quantum.Bytes.ManyKeys
 public import Proof.Quantum.Bytes.PaddedAddress
 public import Proof.Quantum.Bytes.ParallelExamples
 public import Proof.Quantum.Bytes.ParallelTransfer
+public import Proof.Quantum.Bytes.PermutationCost
 public import Proof.Quantum.Bytes.PermutationExperiment
 public import Proof.Quantum.Bytes.RequestExchange
 public import Proof.Quantum.Bytes.RoundCompiler

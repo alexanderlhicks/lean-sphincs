@@ -49,7 +49,10 @@ forward or inverse image into a separate accumulator. `gate_answer` and
 unchanged layout, no intervening quantum operation and explicit budget charges.
 `permutation_partition` splits the winning probability exactly by target user.
 
-**Scope.** Numerical security for the shared permutation remains open.
+[PermutationCost](Proof/Quantum/Bytes/PermutationCost.lean) proves that
+charging all honest calls and direct lanes under a single sufficient allowance
+leaves the winning probability unchanged. See the [joint work calculation](QROM-PARALLEL.md#joint-work-in-the-shared-permutation-game).
+Numerical security for the shared permutation remains open.
 
 ## Multiple users on one hash table
 

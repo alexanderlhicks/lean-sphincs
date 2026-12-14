@@ -22,7 +22,7 @@ one key at the current 18-byte parameters and FORS 16 × 10.
   experiment. The [proof guide](QROM.md) gives the numerical results and
   [parallel guide](QROM-PARALLEL.md) gives the formulas.
 
-## Remaining milestones
+## Progress and remaining milestones
 
 ### P3. Improve the estimates
 
@@ -54,7 +54,13 @@ Require an explicit resource conversion for any new register convention.
 the shared bidirectional XOR game, relates it to the byte scheme and proves a
 repeated-batch identity around a signing request. [InPlace](Proof/Quantum/Bytes/InPlace.lean) compiles that game
 to directed in-place access with twice the points and rounds, preserving
-width and signing limits. The next obligation is to
+width and signing limits. [PermutationCost](Proof/Quantum/Bytes/PermutationCost.lean)
+proves the metered experiment agrees exactly at a sufficient joint allowance
+for key generation, signing, verification and direct calls. The [dependency
+review](QROM-PARALLEL.md#outstanding-library-and-proof-obligations) records the
+three unfinished target theorems at the reviewed VCVio revision.
+
+The next obligation is to
 bound distinguishing loss for the *joint* process, including inverse calls,
 sponge absorption, padding, squeezing, signing and final verification.
 A fixed permutation identity alone does not supply this probability estimate.

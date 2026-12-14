@@ -29,6 +29,9 @@ one key at the current 18-byte parameters and FORS 16 × 10.
 [BatchCurve](Proof/Quantum/Bytes/BatchCurve.lean) proves the normalized
 endpoint bound, including irregular widths. At 2^80 points and 2^60
 rounds the resulting bounds are below half for both profiles.
+[RootSecurity](Statements/RootSecurity.lean) permits standard scan lengths
+in 256-cell blocks through 2^32 cells. The updated certificates cover zero
+and 2^32 direct points at full lifetime, as well as 2^64 and parallel 2^80.
 
 Preserve previous estimates by taking the minimum on the same game. Separate
 the price of forbidden cells from hidden overrides. Try sharper averages of

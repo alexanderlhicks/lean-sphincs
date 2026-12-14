@@ -346,4 +346,190 @@ theorem automated_minimum (a : Attacker B E) (b : Budget) (k : ℕ) :
 
 end
 
+/-! ## Choosing the comparison interval for the standard key -/
+
+section
+attribute [local instance] standardUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+/-- Each block contains 256 fresh digests. A longer interval reduces the probability
+of exhausting the scan and raises the root cost of exchanging it. -/
+def scanProfile (n : ℕ) : Profile :=
+  { standard with width := 256 * n, overflow := 340000 * (36716 / 100000) ^ n }
+
+theorem scan_overflow (x : QuantumGame.Adversary B E) (n : ℕ) (hn : n ≤ 2^24) :
+    P_exch x (scanProfile n).width ≤ P_cut x (scanProfile n).width +
+      ENNReal.ofReal (scanProfile n).overflow := by
+  have hw : (scanProfile n).width ≤ 2 ^ digestBits := by
+    rw [digestBits_eq]
+    change 256 * n ≤ 2^144
+    omega
+  refine (Overflow.exch_le_cut x KeyShape.standard.totalHeight_eq hw).trans ?_
+  refine add_le_add_right (ENNReal.ofReal_le_ofReal ?_) _
+  change (340000 : ℕ) * (1 - (2 : ℝ) ^ 20 / 2 ^ 28) ^ (256 * n) ≤ _
+  have h : (255 / 256 : ℚ)^256 ≤ 36716 / 100000 := by decide +kernel
+  rw [show (1 - (2 : ℝ)^20 / 2^28) = 255 / 256 by norm_num, pow_mul]
+  have h' := (Rat.cast_le (K := ℝ)).2
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) h n)
+      (by norm_num : (0 : ℚ) ≤ 340000))
+  push_cast at h'
+  simp only [scanProfile]
+  push_cast
+  exact h'
+
+private theorem scan_width (n : ℕ) (hn : n ≤ 2^24) :
+    (requested (scanProfile n) b).width ≤ digestAttemptLimit := by
+  change 256 * n ≤ 2^32
+  omega
+
+theorem standard_scan_serial (k q n : ℕ) (hw : b.total ≤ q) (hn : n ≤ 2^24) :
+    advantage .standard a b ≤ rootBound (requested (scanProfile n) b) q
+      (curved k (q + verifyCalls) (6135785405 / 10^9)) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .standard b
+  refine (advantage_le .standard a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .standard) b').main pk).Within q b'.requests :=
+    fun pk => ((a.main (Spec.encPublicKey pk)).within (decode .standard) b').mono hw
+  exact finish KeyShape.standard
+    (RequestExchange.exchange (decode .standard) a b' hw
+      ((scan_width b n hn).trans (by rw [digestBits_eq]; decide)) (min_le_right _ _))
+    cap (scan_overflow _ n hn)
+    (serial_cut KeyShape.standard ⟨by decide, by decide⟩ cap k (scan_width b n hn)
+      Certificate.standard_serial_mean)
+
+theorem standard_scan_parallel (n : ℕ) (hn : n ≤ 2^24) :
+    advantage .standard a b ≤ rootBound (requested (scanProfile n) b) b.total
+      (curved 0 1 (((b.rounds + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (b.total + 812 : ℕ)))) := by
+  rw [Parallel.advantage_clip]
+  let b' := Parallel.capped .standard b
+  refine (advantage_le .standard a b').trans ?_
+  have cap : ∀ pk, ((a.compile (decode .standard) b').main pk).Within b.total b'.requests :=
+    fun pk => ((a.main (Spec.encPublicKey pk)).within (decode .standard) b')
+  exact finish KeyShape.standard
+    (RequestExchange.exchange (decode .standard) a b' le_rfl
+      ((scan_width b n hn).trans (by rw [digestBits_eq]; decide)) (min_le_right _ _))
+    cap (scan_overflow _ n hn)
+    (parallel_curved_cut KeyShape.standard ⟨by decide, by decide⟩ (decode .standard) a b'
+      (scan_width b n hn) Certificate.standard_parallel_mean
+      (fun t ω => Parallel.compare _ _ _ _ (Parallel.fixed _ a b' (min_le_right _ _) t ω)))
+
+theorem standard_scan_zero (h : b.total ≤ 0) :
+    advantage .standard a b < ENNReal.ofReal (1815 / 10^40) := by
+  refine (standard_scan_serial a b 0 _ 128 h (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 128) (0)
+    (curved 0 (0 + verifyCalls) (6135785405 / 10^9))
+    (0 / 10^36) (425923323332892433 / 10^36) (1815 / 10^40)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem standard_scan_32 (h : b.total ≤ 2^32) :
+    advantage .standard a b < ENNReal.ofReal (14481 / 10^27) := by
+  refine (standard_scan_serial a b 0 _ 71 h (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 71) (2^32)
+    (curved 0 (2^32 + verifyCalls) (6135785405 / 10^9))
+    (1542850537642711236719366 / 10^36) (2262449315948182339776590 / 10^36) (14481 / 10^27)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem standard_scan_64 (h : b.total ≤ 2^64) :
+    advantage .standard a b < ENNReal.ofReal (93623173 / 10^12) := by
+  refine (standard_scan_serial a b 12 _ 37 h (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 37) (2^64)
+    (curved 12 (2^64 + verifyCalls) (6135785405 / 10^9))
+    (72992035443804066675067347636 / 10^36) (9675833834393391498826647129095755 / 10^36) (93623173 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem standard_scan_work80_depth40 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (523249 / 10^12) := by
+  refine (standard_scan_parallel a _ 34 (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 34) (2^80)
+    (curved 0 1 (((2^40 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (2^80 + 812 : ℕ))))
+    (17912410617129963509461811417018 / 10^36) (705447029232058048419520047492063 / 10^36) (523249 / 10^12)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound (scanProfile 34) (min (2^80) (2^40 * 2^40))
+    (curved 0 1 (((2^40 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) *
+      (min (2^80) (2^40 * 2^40) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^40 * 2^40) = 2^80 by decide]
+  push_cast
+  exact hc
+
+theorem standard_scan_work80_depth59 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (243663401 / 10^9) := by
+  refine (standard_scan_parallel a _ 28 (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 28) (2^80)
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (2^80 + 812 : ℕ))))
+    (16255247763746551292392841707726 / 10^36) (493606476002175077744199985082064729 / 10^36) (243663401 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound (scanProfile 28) (min (2^80) (2^59 * 2^21))
+    (curved 0 1 (((2^59 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) *
+      (min (2^80) (2^59 * 2^21) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^59 * 2^21) = 2^80 by decide]
+  push_cast
+  exact hc
+
+theorem standard_scan_work80_depth60 (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (453352625 / 10^9) := by
+  refine (standard_scan_parallel a _ 27 (by decide)).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot (scanProfile 27) (2^80)
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) * (2^80 + 812 : ℕ))))
+    (15962336425206474955378621395009 / 10^36) (673298692756950881660704803349653465 / 10^36) (453352625 / 10^9)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  change rootBound (scanProfile 27) (min (2^80) (2^60 * 2^20))
+    (curved 0 1 (((2^60 + 812 : ℕ) : ℚ) * ((8340127982 / 10^9) *
+      (min (2^80) (2^60 * 2^20) + 812 : ℕ)))) < _
+  rw [show min (2^80 : ℕ) (2^60 * 2^20) = 2^80 by decide]
+  push_cast
+  exact hc
+
+end
+
+section
+attribute [local instance] automatedUsersKey
+variable (a : Attacker B E) (b : Budget)
+
+theorem automated_root_zero (h : b.total ≤ 0) :
+    advantage .automated a b < ENNReal.ofReal (1786 / 10^40) := by
+  refine (automated_root_serial a b 0 _ h).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (0)
+    (curved 0 (0 + verifyCalls) (6039929382 / 10^9))
+    (0 / 10^36) (422583243235118089 / 10^36) (1786 / 10^40)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+theorem automated_root_32 (h : b.total ≤ 2^32) :
+    advantage .automated a b < ENNReal.ofReal (5510 / 10^27) := by
+  refine (automated_root_serial a b 0 _ h).trans_lt
+    ((requested_le _ _ _ _).trans_lt ?_)
+  have hc := encloseRoot automated (2^32)
+    (curved 0 (2^32 + verifyCalls) (6039929382 / 10^9))
+    (112075488387486191822273 / 10^36) (2235198956490195735496362 / 10^36) (5510 / 10^27)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  push_cast at hc
+  exact hc
+
+end
+
 end leanSphincs.ByteQrom

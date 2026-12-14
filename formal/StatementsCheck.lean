@@ -1069,3 +1069,51 @@ example (p : Spec.Profile) (a : Adversary I Lane A) (b : Budget) :
   permutationAdvantage_eq_inPlace p a b
 
 end
+
+/-! ## Choosing the scan length at each work budget -/
+
+section
+open leanSphincs leanSphincs.ByteQrom
+attribute [local instance] standardUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E] (a : Attacker B E) (b : Budget)
+
+example (h : b.total ≤ 0) :
+    advantage .standard a b < ENNReal.ofReal (1815 / 10^40) :=
+  standard_scan_zero a b h
+
+example (h : b.total ≤ 2^32) :
+    advantage .standard a b < ENNReal.ofReal (14481 / 10^27) :=
+  standard_scan_32 a b h
+
+example (h : b.total ≤ 2^64) :
+    advantage .standard a b < ENNReal.ofReal (93623173 / 10^12) :=
+  standard_scan_64 a b h
+
+example (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^40, 2^40, s⟩ < ENNReal.ofReal (523249 / 10^12) :=
+  standard_scan_work80_depth40 a s
+
+example (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^59, 2^21, s⟩ < ENNReal.ofReal (243663401 / 10^9) :=
+  standard_scan_work80_depth59 a s
+
+example (s : ℕ) :
+    advantage .standard a ⟨2^80, 2^60, 2^20, s⟩ < ENNReal.ofReal (453352625 / 10^9) :=
+  standard_scan_work80_depth60 a s
+
+end
+
+section
+open leanSphincs leanSphincs.ByteQrom
+attribute [local instance] automatedUsersKey
+variable {B : ℕ} {E : Type} [Fintype E] [DecidableEq E] (a : Attacker B E) (b : Budget)
+
+example (h : b.total ≤ 0) :
+    advantage .automated a b < ENNReal.ofReal (1786 / 10^40) :=
+  automated_root_zero a b h
+
+example (h : b.total ≤ 2^32) :
+    advantage .automated a b < ENNReal.ofReal (5510 / 10^27) :=
+  automated_root_32 a b h
+
+end

@@ -40,6 +40,21 @@ and `rpow_inv_two_tsum_le_of_le_add` to aggregate outcome branches.
 budget through adaptive signing and later coherent queries. The probability
 comparison remains useful near half success. See [the examples](QROM.md).
 
+## Scan length in the standard profile
+
+`standard_scan_serial` and `standard_scan_parallel` allow any integer block
+count n from 0 through 2^24. Set L = 256 n in the comparison. Since
+(255/256)^256 ≤ 0.36716, the overflow term is at most 340000 × 0.36716^n.
+The parallel version uses the endpoint curvature below. Each choice bounds
+the same experiment, so one can take the best certificate at a given budget.
+The signer's counter limit remains 2^32.
+
+At zero, 2^32 and 2^64 points the certificates use 128, 71 and 37 blocks.
+At 2^80 points and 2^40, 2^59 and 2^60 rounds they use 34, 28 and 27.
+The [rational check](scripts/qrom_frontier.py) compares all choices from
+1 through 128 for these budgets. This search makes no global optimality claim.
+Automated users already keep every index and have zero overflow.
+
 ## Curvature for adaptive parallel queries
 
 [BatchCurve](Proof/Quantum/Bytes/BatchCurve.lean) and the two

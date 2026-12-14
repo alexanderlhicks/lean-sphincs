@@ -363,6 +363,46 @@ an axiom other than `propext`, `Classical.choice` and `Quot.sound`: for instance
 #guard_msgs (whitespace := lax) in
 #print axioms leanSphincs.QuantumBytes.permutationAdvantage_eq_inPlace
 
+/-- info: 'leanSphincs.ByteQrom.standard_scan_serial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_serial
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_parallel
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_zero
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_32' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_32
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_64
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_work80_depth40' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_work80_depth40
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_work80_depth59' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_work80_depth59
+
+/-- info: 'leanSphincs.ByteQrom.standard_scan_work80_depth60' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.standard_scan_work80_depth60
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_zero
+
+/-- info: 'leanSphincs.ByteQrom.automated_root_32' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms leanSphincs.ByteQrom.automated_root_32
+
 open Lean in
 run_cmd do
   let env ← getEnv

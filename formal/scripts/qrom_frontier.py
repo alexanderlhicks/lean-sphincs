@@ -109,7 +109,53 @@ CHORD = {
 }
 
 
+def check_scans():
+    # The interval belongs to the comparison. The byte signer's counter is unchanged.
+    block = F(36716, 100000)
+    assert F(255, 256)**256 <= block
+    # Profile, work, depth, scan blocks, certified upper bound.
+    rows = (
+        ("standard", 0, None, 128, F(1815, 10**40)),
+        ("standard", 2**32, None, 71, F(14481, 10**27)),
+        ("standard", 2**64, None, 37, F(93623173, 10**12)),
+        ("standard", 2**80, 2**40, 34, F(523249, 10**12)),
+        ("standard", 2**80, 2**59, 28, F(243663401, 10**9)),
+        ("standard", 2**80, 2**60, 27, F(453352625, 10**9)),
+        ("automated", 0, None, 0, F(1786, 10**40)),
+        ("automated", 2**32, None, 0, F(5510, 10**27)),
+    )
+    for name, q, depth, blocks, cap in rows:
+        slots, width, overflow = PROFILES[name][:3]
+        cs, cp = (F(x, 10**9) for x in CHECKS[name][1:3])
+        if depth is None:
+            k = K if q == 2**64 else 0
+            h = (q + 812 + 2**k - 1) // 2**k
+            a = endpoint(h*h*cs / (2*D), True)
+            for _ in range(k):
+                assert 0 <= a <= 1
+                a = endpoint(2*a*(2-a), True)
+            assert 0 <= a <= 1
+            x = a*(2-a)
+        else:
+            cost = cp * (depth + 812) * (q + 812) / D
+            assert 0 <= cost <= 2
+            x = cost * (1 - cost/4)
+        old = root_bound((slots, width, overflow), q, x, slots)
+        if name == "standard":
+            def price(n):
+                return root_bound((slots, 256*n, slots * block**n), q, x, slots)
+
+            value = price(blocks)
+            assert value == min(map(price, range(1, 129))) and value < old
+        else:
+            value = old
+        assert value < cap
+        print(name, "work", q, "depth", depth, "scan blocks", blocks,
+              "upper bound", upper(value, 44 if q == 0 else 30 if q == 2**32 else 12))
+
+
 def main():
+    check_scans()
     check_small_ledgers()
     for name, (bits, cs, cp, serial, shallow, deep, rs, rp) in CHECKS.items():
         profile = PROFILES[name]

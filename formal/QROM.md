@@ -7,13 +7,18 @@ lifetimes for independent ideal Keccak-256 and SHAKE256.
 
 | Total points | Rounds | Width | Standard | Automated |
 |---|---|---|---:|---:|
-| 2^64 | unrestricted | unrestricted | < 0.000093631000 | < 0.000092159319 |
-| 2^80 | 2^40 | 2^40 | < 0.000000530065 | < 0.000000489355 |
-| 2^80 | 2^59 | 2^21 | < 0.243664295 | < 0.238907181 |
-| 2^80 | 2^60 | 2^20 | < 0.453353933 | < 0.445253447 |
+| 0 | unrestricted | unrestricted | < 1.815 × 10^-37 | < 1.786 × 10^-37 |
+| 2^32 | unrestricted | unrestricted | < 1.4481 × 10^-23 | < 5.510 × 10^-24 |
+| 2^64 | unrestricted | unrestricted | < 0.000093623173 | < 0.000092159319 |
+| 2^80 | 2^40 | 2^40 | < 0.000000523249 | < 0.000000489355 |
+| 2^80 | 2^59 | 2^21 | < 0.243663401 | < 0.238907181 |
+| 2^80 | 2^60 | 2^20 | < 0.453352625 | < 0.445253447 |
 
-In `leanSphincs.ByteQrom`, use the profile prefix and `root_64`,
-`root_work80_depth40`, `chord_work80_depth59` or `chord_work80_depth60` respectively. See the
+In `leanSphincs.ByteQrom`, use `standard_scan_` with suffix `zero`, `32`, `64`,
+`work80_depth40`, `work80_depth59` or `work80_depth60`. For automated users
+the prefix is `automated_root_` for the first four rows and `automated_chord_`
+for the last two. Zero direct points still permit signing requests and a
+final verification. See the
 [parallel guide](QROM-PARALLEL.md) for the resource formulas.
 Run `python3 -B scripts/qrom_frontier.py` here for independent arithmetic checks.
 

@@ -68,13 +68,15 @@ each user, the following are strict bounds on success against **any** key.
 | Profile | Per-key lifetime | Aggregate requests | Charged work per target | Forgery bound |
 |---|---:|---:|---:|---:|
 | Standard | 340,000 | 21,760,000 | 18,820,593,420,343,562,870 | < 0.006237204 |
-| Automated | 32,610,000 | 2,087,040,000 | 18,753,851,261,230,351,360 | < 0.006096215 |
+| Automated | 32,610,000 | 2,087,040,000 | 18,451,849,293,634,831,360 | < 0.005901462 |
 
 For arbitrary n, put w = min(points, rounds × width) and let s be the
 aggregate request cap. A valid upper bound on charged work is
 
 ```text
-q = (n − 1) K + w + s (K + S)
+q = w + H
+H = (n − 1) K + s (K + S)   standard
+H = (n − 1) K + s S         automated
 ```
 
 Here n − 1 is truncated at zero. K is 565,258 for standard and 144,703,488
@@ -93,9 +95,13 @@ of points. This use of the cost argument makes no permutation security claim.
 
 [ManyKeys](Proof/Quantum/Bytes/ManyKeys.lean) fixes a target, embeds a fresh
 challenge seed there, and generates all other public keys with direct calls
-on the same table. A non-target request regenerates that user's secret key and
-signs, preserving the challenge log and workspace. Charging this for all s
-requests is conservative. On a table where all simulated replies agree, every win targeting the challenge
+on the same table. [Prepared](Proof/Quantum/Bytes/Prepared.lean) keeps the
+other secret keys in the simulator's classical continuation. The target
+entry contains only the public key, and the original strategy sees only
+public keys. The automated simulation reuses the generated secrets. The
+standard simulation still pays for regenerating each non-target key.
+Both preserve the challenge log and workspace, charging conservatively for
+all s requests. On a table where all simulated replies agree, every win targeting the challenge
 survives simulation. Uniform resampling and summation over the final target
 give n times the single-key root estimate at q, plus the exceptional table
 probability for the bounded simulation. The standard numerical example
@@ -129,18 +135,19 @@ most 2^40 direct rounds and a window of at least 688 bytes.
 | Profile | Direct points | Aggregate requests | Success |
 |---|---:|---:|---:|
 | Standard | 2^72 | 21,760,000 | < 0.042263434 |
-| Automated | 2^66 | 2,087,040,000 | < 0.000533269 |
-| Automated | 2^72 | 2,087,040,000 | < 0.033989908 |
+| Automated | 2^66 | 2,087,040,000 | < 0.000008832 |
+| Automated | 2^72 | 2,087,040,000 | < 0.000565157 |
+| Automated | 2^80 | 2,087,040,000 | < 0.144679858 |
 | Standard | 2^80 | 4,096 | < 0.002128955 |
-| Automated | 2^80 | 4,096 | < 0.000048695 |
+| Automated | 2^80 | 4,096 | < 0.000031863 |
 
-The first three rows allow the full lifetime on every key. The last two share a
+The first four rows allow the full lifetime on every key. The last two share a
 smaller request cap across all keys. A width cap can only reduce effective work.
 The previous serial bounds still apply to the same experiment.
 
-For arbitrary n, define H = (n − 1) K + s (K + S) using the ceilings above.
+For arbitrary n, use the profile-specific H above.
 Take q = w + H and d = rounds + H. In `standard_many_parallel` and
-`automated_many_parallel`, the bound is n times the root estimate with
+`automated_limited_parallel`, the bound is n times the root estimate with
 structural term c_p (d + 812) (q + 812) / 2^144. The exchange term uses q
 and the full target lifetime. Add 2^-176 once for the automated bounded
 simulation. The standard examples use 37 scan blocks.

@@ -25,6 +25,20 @@ open ByteQrom QuantumProof QuantumBound QuantumProof.AllHistory
 variable {n B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
 attribute [local instance] automatedUsersKey
 
+/-- Derive each non-target key once, then pay only for bounded signatures. -/
+def cachedOverhead (n requests : ℕ) : ℕ :=
+  (n-1) * 144703488 + requests * 2446149
+
+theorem Many.cached_resources (b : Budget) {s w d : ℕ}
+    (hs : b.requests ≤ s) (hw : b.total ≤ w) (hd : b.rounds ≤ d) :
+    Many.workWith Many.fast n b ≤ w + cachedOverhead n s ∧
+    Many.depthWith Many.fast n b ≤ d + cachedOverhead n s := by
+  have ha := Nat.mul_le_mul_left (n-1) (show Aux.keyCost ≤ 144703488 from
+    Aux.keyCost_le.trans (by decide +kernel))
+  have hr := Nat.mul_le_mul hs (show Many.fast.limit ≤ 2446149 by decide +kernel)
+  unfold Many.workWith Many.depthWith cachedOverhead
+  omega
+
 /-- Work and rounds for auxiliary keys. Each request conservatively pays for
 a fresh derivation from the same seed followed by a bounded signature. -/
 def automatedOverhead (n requests : ℕ) : ℕ :=
@@ -91,68 +105,110 @@ private theorem include_tail {x : ℝ≥0∞} {z y : ℝ} (hz : 0 ≤ z)
   norm_num only [ENNReal.ofReal_ofNat, Nat.cast_ofNat] at ht ⊢
   exact ht
 
-theorem automated_limited_64_work64 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+theorem automated_cached_64_work64 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
     (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^64)
     (hs : b.requests ≤ 2087040000) :
-    hashMass .automated a b < ENNReal.ofReal (6096215 / 10^9) := by
-  have hh : automatedOverhead 64 2087040000 = 307107187520799744 := by decide +kernel
-  have hr := Many.limited_resources (n := 64) b hs hw (le_refl b.rounds)
+    hashMass .automated a b < ENNReal.ofReal (5901462 / 10^9) := by
+  have hh : cachedOverhead 64 2087040000 = 5105219925279744 := by decide +kernel
+  have hr := Many.cached_resources (n := 64) b hs hw (le_refl b.rounds)
   rw [hh] at hr
-  refine (automated_limited_serial a b wide 12 18753851261230351360 hr.1).trans_lt ?_
-  have ht := encloseRoot automated 18753851261230351360
-    (curved 12 (18753851261230351360 + verifyCalls) (6039929382 / 10^9))
-    (7405867590863744892061771327 / 10^36) (9759775210718501626481167270318511 / 10^36)
-    (9525335673 / 10^14)
+  refine (automated_limited_serial a b wide 12 18451849293634831360 hr.1).trans_lt ?_
+  have ht := encloseRoot automated 18451849293634831360
+    (curved 12 (18451849293634831360 + verifyCalls) (6039929382 / 10^9))
+    (7345995514772235734236490124 / 10^36) (9602613893000490065479544818737030 / 10^36)
+    (9221033466 / 10^14)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
   refine include_tail ?_ ht.le ?_ <;> norm_num
+
+theorem automated_cached_64_work66 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^66) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (8832 / 10^9) := by
+  have hh : cachedOverhead 64 2087040000 = 5105219925279744 := by decide +kernel
+  have hr := Many.cached_resources (n := 64) b hs hw hd
+  rw [hh] at hr
+  refine (automated_limited_parallel a b wide 73792081514763486208 5106319436907520 hr.1 hr.2).trans_lt ?_
+  have ht := encloseRoot automated 73792081514763486208
+    (Batch.weight (5106319436907520 + 812) (73792081514763486208 + 812) * ((8165926907 / 10^9)/2))
+    (14690466594195679240955816155 / 10^36) (371451337615876804893743432376563 / 10^36)
+    (13798702 / 10^14)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  refine include_tail ?_ ht.le ?_ <;> norm_num
+
+theorem automated_cached_64_work72 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (565157 / 10^9) := by
+  have hh : cachedOverhead 64 2087040000 = 5105219925279744 := by decide +kernel
+  have hr := Many.cached_resources (n := 64) b hs hw hd
+  rw [hh] at hr
+  refine (automated_limited_parallel a b wide 4722371588089570493440 5106319436907520 hr.1 hr.2).trans_lt ?_
+  have ht := encloseRoot automated 4722371588089570493440
+    (Batch.weight (5106319436907520 + 812) (4722371588089570493440 + 812) * ((8165926907 / 10^9)/2))
+    (117519730835012179108069962777 / 10^36) (2971509511629172540186020303450013 / 10^36)
+    (883056722 / 10^14)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  refine include_tail ?_ ht.le ?_ <;> norm_num
+
+theorem automated_cached_64_work80_full (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (144679858 / 10^9) := by
+  have hh : cachedOverhead 64 2087040000 = 5105219925279744 := by decide +kernel
+  have hr := Many.cached_resources (n := 64) b hs hw hd
+  rw [hh] at hr
+  refine (automated_limited_parallel a b wide 1208925824719849099985920 5106319436907520 hr.1 hr.2).trans_lt ?_
+  have ht := encloseRoot automated 1208925824719849099985920
+    (Batch.weight (5106319436907520 + 812) (1208925824719849099985920 + 812) * ((8165926907 / 10^9)/2))
+    (1880314680952574572180286773768 / 10^36) (47544126587140929438295271689963930 / 10^36)
+    (226062277231 / 10^14)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  refine include_tail ?_ ht.le ?_ <;> norm_num
+
+theorem automated_cached_64_work80 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .automated a b < ENNReal.ofReal (31863 / 10^9) := by
+  have hh : cachedOverhead 64 4096 = 19135746048 := by decide +kernel
+  have hr := Many.cached_resources (n := 64) b hs hw hd
+  rw [hh] at hr
+  refine (automated_limited_parallel a b wide 1208925819614648310452224 1118647373824 hr.1 hr.2).trans_lt ?_
+  have ht := encloseRoot automated 1208925819614648310452224
+    (Batch.weight (1118647373824 + 812) (1208925819614648310452224 + 812) * ((8165926907 / 10^9)/2))
+    (1880314676982362418705210857305 / 10^36) (703703136492648985433591261986900 / 10^36)
+    (49784801 / 10^14)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  refine include_tail ?_ ht.le ?_ <;> norm_num
+
+/-! ## Bounds with conservative key regeneration costs -/
+
+theorem automated_limited_64_work64 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^64)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (6096215 / 10^9) :=
+  (automated_cached_64_work64 a b wide hw hs).trans_le (ENNReal.ofReal_le_ofReal (by norm_num))
 
 theorem automated_limited_64_work66 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
     (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^66) (hd : b.rounds ≤ 2^40)
     (hs : b.requests ≤ 2087040000) :
-    hashMass .automated a b < ENNReal.ofReal (533269 / 10^9) := by
-  have hh : automatedOverhead 64 2087040000 = 307107187520799744 := by decide +kernel
-  have hr := Many.limited_resources (n := 64) b hs hw hd
-  rw [hh] at hr
-  refine (automated_limited_parallel a b wide 74094083482359006208 307108287032427520 hr.1 hr.2).trans_lt ?_
-  have ht := encloseRoot automated 74094083482359006208
-    (Batch.weight (307108287032427520 + 812) (74094083482359006208 + 812) * ((8165926907 / 10^9)/2))
-    (14720497050899176874926720018 / 10^36) (2886560000880422123734224741961706 / 10^36)
-    (833231363 / 10^14)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  refine include_tail ?_ ht.le ?_ <;> norm_num
+    hashMass .automated a b < ENNReal.ofReal (533269 / 10^9) :=
+  (automated_cached_64_work66 a b wide hw hd hs).trans_le (ENNReal.ofReal_le_ofReal (by norm_num))
 
 theorem automated_limited_64_work72 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
     (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
     (hs : b.requests ≤ 2087040000) :
-    hashMass .automated a b < ENNReal.ofReal (33989908 / 10^9) := by
-  have hh : automatedOverhead 64 2087040000 = 307107187520799744 := by decide +kernel
-  have hr := Many.limited_resources (n := 64) b hs hw hd
-  rw [hh] at hr
-  refine (automated_limited_parallel a b wide 4722673590057166013440 307108287032427520 hr.1 hr.2).trans_lt ?_
-  have ht := encloseRoot automated 4722673590057166013440
-    (Batch.weight (307108287032427520 + 812) (4722673590057166013440 + 812) * ((8165926907 / 10^9)/2))
-    (117523488546775467697553001998 / 10^36) (23045322452771976918917456968474453 / 10^36)
-    (53109230370 / 10^14)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  refine include_tail ?_ ht.le ?_ <;> norm_num
+    hashMass .automated a b < ENNReal.ofReal (33989908 / 10^9) :=
+  (automated_cached_64_work72 a b wide hw hd hs).trans_le (ENNReal.ofReal_le_ofReal (by norm_num))
 
 theorem automated_limited_64_work80 (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
     (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
     (hs : b.requests ≤ 4096) :
-    hashMass .automated a b < ENNReal.ofReal (48695 / 10^9) := by
-  have hh : automatedOverhead 64 4096 = 611841232896 := by decide +kernel
-  have hr := Many.limited_resources (n := 64) b hs hw hd
-  rw [hh] at hr
-  refine (automated_limited_parallel a b wide 1208925819615241015939072 1711352860672 hr.1 hr.2).trans_lt ?_
-  have ht := encloseRoot automated 1208925819615241015939072
-    (Batch.weight (1711352860672 + 812) (1208925819615241015939072 + 812) * ((8165926907 / 10^9)/2))
-    (1880314676982823353862672949835 / 10^36) (870387540561449906827415044857172 / 10^36)
-    (76085122 / 10^14)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  refine include_tail ?_ ht.le ?_ <;> norm_num
+    hashMass .automated a b < ENNReal.ofReal (48695 / 10^9) :=
+  (automated_cached_64_work80 a b wide hw hd hs).trans_le (ENNReal.ofReal_le_ofReal (by norm_num))
 
 end leanSphincs.QuantumBytes

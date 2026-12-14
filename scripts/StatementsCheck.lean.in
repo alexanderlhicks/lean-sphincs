@@ -1206,6 +1206,36 @@ example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
     hashMass .automated a b < ENNReal.ofReal (48695 / 10^9) :=
   automated_limited_64_work80 a b wide hw hd hs
 
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^64)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (5901462 / 10^9) :=
+  automated_cached_64_work64 a b wide hw hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^66) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (8832 / 10^9) :=
+  automated_cached_64_work66 a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^72) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (565157 / 10^9) :=
+  automated_cached_64_work72 a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 2087040000) :
+    hashMass .automated a b < ENNReal.ofReal (144679858 / 10^9) :=
+  automated_cached_64_work80_full a b wide hw hd hs
+
+example (a : Adversary (Fin 64) (Wire B) (QuantumGame.Workspace B E))
+    (b : Budget) (wide : 688 ≤ B) (hw : b.total ≤ 2^80) (hd : b.rounds ≤ 2^40)
+    (hs : b.requests ≤ 4096) :
+    hashMass .automated a b < ENNReal.ofReal (31863 / 10^9) :=
+  automated_cached_64_work80 a b wide hw hd hs
+
 end
 
 /-! ## Joint permutation work over all keys and all signing replies -/

@@ -34,7 +34,7 @@ def basis (B : ℕ) (W : QReg) : QueryImpl HashesSpec (QComp (Batch.spec B) W W)
         ((windowPort B .shake b, 0) : Port B × ShakeOutput)
         fun (o : Port B × ShakeOutput) _ => o.2⟩
 
-variable (svc : Service) (j : Fin n) (seeds : Fin n → MasterSeed) (read : Candidate → SignedMessage)
+variable (svc : Service) (j : Fin n) (seeds : Fin n → MasterSeed) (read : Candidate → SignedMessage) (cache : CacheKeys n)
 
 def rounds (pk : PublicKey) : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E) →
     Budget → ℕ → QComp (Batch.spec B) (RoundWorkspace B E) (RoundWorkspace B E) Outcome
@@ -50,7 +50,7 @@ def rounds (pk : PublicKey) : QuantumBytes.Program (Fin n) (Wire B) (Workspace B
           | .overflow => pure .overflow
         else pure .lost
       else
-        ((svc.run (seeds i) (Spec.decMessage m)).toQuantumAt (basis B (RoundWorkspace B E))).bind
+        ((svc.run (seeds i) (cache i) (Spec.decMessage m)).toQuantumAt (basis B (RoundWorkspace B E))).bind
           fun z => rounds pk (next (z.map Spec.encSignature)) b.request t
     else pure .lost
   | @QuantumBytes.Program.batch _ _ _ _ k F l next, b, t =>
@@ -69,8 +69,9 @@ def parallelRun (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
     QComp (Batch.spec B) (QReg.of Unit) (RoundWorkspace B E) Outcome :=
   (QComp.act ((prepare a.initial).complete (restState _))).bind fun (o : Option Unit) => match o with
     | none => pure .lost
-    | some _ => ((keysAt j pk seeds).toQuantumAt (basis B (RoundWorkspace B E))).bind fun keys =>
-        rounds svc j seeds read pk (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit
+    | some _ => ((prepare j pk seeds).toQuantumAt (basis B (RoundWorkspace B E))).bind fun keys =>
+        rounds svc j seeds read (fun i => (keys i).2) pk
+          (a.main fun i => Spec.encPublicKey (keys i).1) b signatureLimit
 
 theorem basis_budget (W : QReg) (r : Resource) (i : HashesSpec.Domain) :
     (basis B W i).IsQueryChargeBound r.charge 1 := by
@@ -79,7 +80,7 @@ theorem basis_budget (W : QReg) (r : Resource) (i : HashesSpec.Domain) :
 
 theorem rounds_budget (shape : KeyShape) (pk : PublicKey)
     (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E)) (b : Budget) (t : ℕ) (r : Resource) :
-    (rounds svc j seeds read pk x b t).IsQueryChargeBound r.charge
+    (rounds svc j seeds read cache pk x b t).IsQueryChargeBound r.charge
       (r.cap b + b.requests * svc.limit + 812) := by
   induction x generalizing b t with
   | finish i g =>
@@ -129,7 +130,7 @@ theorem rounds_budget (shape : KeyShape) (pk : PublicKey)
         · exact QuantumComp.isQueryChargeBound_pure _ _ _
       · refine (QuantumComp₂.isQueryChargeBound_bind
           (OracleComp.isQueryChargeBound_toQuantumAt (m := 1) (basis_budget _ r)
-            (svc.bound _ _)) (fun z => ih (z.map Spec.encSignature) b.request t)).mono ?_
+            (svc.bound _ _ _)) (fun z => ih (z.map Spec.encSignature) b.request t)).mono ?_
         simp only [Nat.mul_one]
         omega
     · exact QuantumComp.isQueryChargeBound_pure _ _ _
@@ -150,8 +151,8 @@ theorem run_budget (shape : KeyShape)
   · exact QuantumComp.isQueryChargeBound_pure _ _ _
   refine (QuantumComp₂.isQueryChargeBound_bind
     (OracleComp.isQueryChargeBound_toQuantumAt (m := 1) (basis_budget _ r)
-      (keys_bound shape j pk seeds).1)
-    (fun keys => rounds_budget svc j seeds read shape pk _ b signatureLimit r)).mono ?_
+      (prepare_bound shape j pk seeds).1)
+    (fun keys => rounds_budget svc j seeds read (fun i => (keys i).2) shape pk _ b signatureLimit r)).mono ?_
   simp [add_assoc]
 
 open QuantumProof.Hybrid QuantumProof.Routed ByteQrom.RoundReplay
@@ -187,7 +188,7 @@ theorem basis_safe {W : QReg} {α : Type} (o : OracleComp HashesSpec α)
 
 theorem rounds_safe (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E))
     (b : Budget) (t d : ℕ) (left : d + t ≤ signatureLimit) :
-    Safe c d (rounds svc j seeds read c.v.publicKey x b t) := by
+    Safe c d (rounds svc j seeds read cache c.v.publicKey x b t) := by
   induction x generalizing b t d with
   | finish i g =>
     rw [rounds]
@@ -223,7 +224,7 @@ theorem run_safe (a : QuantumBytes.Adversary (Fin n) (Wire B) (Workspace B E))
   refine act c _ _ ?_
   rintro (_ | _)
   · exact ret c .lost (fun _ => rfl)
-  exact basis_safe c _ _ fun _ => rounds_safe svc j seeds read c _ _ _ _ (by simp)
+  exact basis_safe c _ _ fun keys => rounds_safe svc j seeds read (fun i => (keys i).2) c _ _ _ _ (by simp)
 
 end
 end leanSphincs.QuantumBytes.Many

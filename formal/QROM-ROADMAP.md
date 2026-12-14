@@ -82,7 +82,7 @@ cap and a per-key lifetime. Freshness is per target. The exact sum over
 final targets follows from `experiment_partition`. [MultiUserQuantumSecurity](Statements/MultiUserQuantumSecurity.lean)
 bounds each summand by a single-key simulation with explicit auxiliary costs.
 For 64 users at 2^64 direct points, including each key's full signing lifetime,
-success is below 0.006237204 for standard and 0.006096215 for automated.
+success is below 0.006237204 for standard and 0.005901462 for automated.
 These are serial bounds in the two-hash QROM. The register window must
 accommodate honest inputs through 688 bytes.
 
@@ -93,10 +93,12 @@ the auxiliary work to both budgets. [AutomatedMultiUserSecurity](Statements/Auto
 charges just one randomizer attempt on every automated signing path. [CounterTail](Proof/Quantum/Bytes/CounterTail.lean)
 bounds the probability of any WOTS+C search needing more than 768,000
 trials by 2^-176 in the two-hash model. [LimitedMultiUserSecurity](Statements/LimitedMultiUserSecurity.lean)
-uses this in both automated bounds. The dominant cost per simulated
-request is now regenerating the key (144,703,488 calls), followed by the
-bounded signature (2,446,149 calls). Cache the other secret keys and
-derive a simultaneous randomizer bound for the pruned standard profile.
+uses this in both automated bounds. [Prepared](Proof/Quantum/Bytes/Prepared.lean)
+retains all non-target secret keys in the reduction. Automated requests
+cost at most 2,446,149 calls each after the initial setup. At 2^80 points
+and 2^40 rounds, the 64-key automated estimate is below 0.144679858
+at full lifetimes. Derive a simultaneous randomizer bound for the pruned
+standard profile and apply the same cached-key reduction.
 For the shared permutation, price auxiliary sponge
 calls and the resource conversion of P5 in the same experiment.
 

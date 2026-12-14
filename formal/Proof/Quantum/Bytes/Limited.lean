@@ -200,15 +200,18 @@ def fastReply (s : MasterSeed) (m : Message) : OracleComp HashesSpec (Option Sig
   let z ← derive s
   limited z.2 m
 
-theorem fastReply_fits (shape : KeyShape) (s : MasterSeed) (m : Message) :
-    AllQueriesSatisfy (fastReply s m) (Eager.fits 0) := by
-  refine allQueriesSatisfy_bind (derive_fits shape s) fun z => ?_
-  apply (limited_inputs z.2 m).mono
+theorem limited_fits (shape : KeyShape) (sk : Seeded.SecretKey) (m : Message) :
+    AllQueriesSatisfy (limited sk m : OracleComp HashesSpec _) (Eager.fits 0) := by
+  apply (limited_inputs sk m).mono
   rintro (b | b) hb
   · rcases hb with h | h
     · exact Eager.le_of_mem_verifyInputLengths shape b h
     exact h.1.trans_le (by omega : 128 ≤ max 0 688)
   exact hb.1.trans_le (by omega : 72 ≤ max 0 688)
+
+theorem fastReply_fits (shape : KeyShape) (s : MasterSeed) (m : Message) :
+    AllQueriesSatisfy (fastReply s m) (Eager.fits 0) :=
+  allQueriesSatisfy_bind (derive_fits shape s) fun z => limited_fits shape z.2 m
 
 theorem fastReply_eq {B : ℕ} (T : AnalysisDom B → ShakeOutput) (good : T ∉ bad B)
     (s : MasterSeed) (m : Message) :
@@ -288,10 +291,13 @@ theorem cost_limited (secretKey : Seeded.SecretKey) (message : Message) :
 
 theorem limitedCost_eq : limitedCost = 2446149 := by decide +kernel
 
-theorem fastReply_bound (s : MasterSeed) (m : Message) :
-    IsTotalQueryBound (fastReply s m) (Rpm.Cost.keygenCost + limitedCost) := by
-  refine isTotalQueryBound_bind (key_bound s) fun z => ?_
+theorem limited_bound (sk : Seeded.SecretKey) (m : Message) :
+    IsTotalQueryBound (limited sk m : OracleComp HashesSpec _) limitedCost := by
   rw [← map_limited directHom]
-  exact isWeightBound_simulateQ direct _ (fun _ => 1) direct_cost (cost_limited z.2 m)
+  exact isWeightBound_simulateQ direct _ (fun _ => 1) direct_cost (cost_limited sk m)
+
+theorem fastReply_bound (s : MasterSeed) (m : Message) :
+    IsTotalQueryBound (fastReply s m) (Rpm.Cost.keygenCost + limitedCost) :=
+  isTotalQueryBound_bind (key_bound s) fun z => limited_bound z.2 m
 
 end leanSphincs.QuantumProof.CounterTail

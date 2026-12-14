@@ -207,9 +207,14 @@ def check_limited():
     key = 144703488
     sign = 12885044037 - 3*(2**32 - 768000)
     assert sign == 2446149
-    for bits, cap in ((64, 6096215), (66, 533269), (72, 33989908), (80, 48695)):
-        requests = 4096 if bits == 80 else 64*slots
-        extra = 63*key + requests*(key + sign)
+    for bits, requests, cached, cap in (
+        (64, 64*slots, False, 6096215), (66, 64*slots, False, 533269),
+        (72, 64*slots, False, 33989908), (80, 4096, False, 48695),
+        (64, 64*slots, True, 5901462), (66, 64*slots, True, 8832),
+        (72, 64*slots, True, 565157), (80, 64*slots, True, 144679858),
+        (80, 4096, True, 31863),
+    ):
+        extra = 63*key + requests*(sign if cached else key + sign)
         work = 2**bits + extra
         if bits == 64:
             h = (work + 812 + 2**K - 1) // 2**K
@@ -224,7 +229,7 @@ def check_limited():
             structural = F(CHECKS["automated"][2], 10**9) * (depth + 812) * (work + 812) / D
         value = 64 * root_bound(profile, work, structural, slots) + F(1, 2**176)
         assert value < F(cap, 10**9)
-        print("automated bounded WOTS+C, 64 users, points exponent", bits,
+        print("automated bounded WOTS+C, cached keys", cached, "64 users, points exponent", bits,
               "aggregate requests", requests, upper(value, 12))
 
 

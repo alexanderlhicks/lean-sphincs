@@ -28,8 +28,24 @@ open Cslib.Probability.PMF (uniformOfFintype)
 variable {n B : ℕ} {E : Type} [Fintype E] [DecidableEq E]
 attribute [local instance] automatedUsersKey
 
-def fast : Service := ⟨fastReply, Rpm.Cost.keygenCost + limitedCost, fastReply_fits,
-  fastReply_bound⟩
+/-- The target's slot has no secret key. The play compiler routes requests
+to that key through the challenge signing interface. -/
+def fast : Service where
+  run _ key m := match key with
+    | none => pure none
+    | some sk => limited sk m
+  limit := limitedCost
+  fits shape _ key m := by
+    cases key with
+    | none => exact OracleComp.allQueriesSatisfy_pure _ _
+    | some sk => exact limited_fits shape sk m
+  bound _ key m := by
+    cases key with
+    | none => trivial
+    | some sk => exact limited_bound sk m
+
+theorem fast_correct {T : AnalysisDom B → ShakeOutput} (hg : T ∉ bad B) :
+    fast.Correct T := fun s m => limited_eq T hg (keygenAt T s).2 m
 
 abbrev Sample (n B : ℕ) := (Fin n → MasterSeed) × (AnalysisDom B → ShakeOutput)
 
@@ -93,7 +109,7 @@ theorem limited_target
   · exact (show restricted a b j (Function.update t j d.1, d.2) = 0 from
       ite_eq_left hg).le.trans zero_le
   have hc := leWith fast KeyShape.automated wide j t read .automated d.2
-    (fastReply_eq d.2 hg) (agree d.2) d.1 a b
+    (fast_correct hg) (agree d.2) d.1 a b
   have hs : services j t .automated d.2 d.1 =
       fun i => signer .automated (hashes d.2) (Spec.encSeed (Function.update t j d.1 i)) := rfl
   have hi : (reduceWith fast KeyShape.automated wide j t read a b).initial = a.initial := rfl

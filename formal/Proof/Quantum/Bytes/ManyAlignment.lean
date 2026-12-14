@@ -103,14 +103,14 @@ theorem batchStep (h : History) {k : ℕ} {F : QReg} (l : Layout B E F k)
   rfl
 
 variable (svc : Service) (shape : KeyShape) (hB : 688 ≤ B) (j : Fin n) (seeds : Fin n → MasterSeed)
-    (read : Candidate → SignedMessage)
+    (read : Candidate → SignedMessage) (cache : CacheKeys n)
 
 set_option maxHeartbeats 600000 in
 theorem same (h : History) (x : QuantumBytes.Program (Fin n) (Wire B) (Workspace B E))
     (b : Budget) (t : ℕ) (hl : h.1.log.length + t = signatureLimit)
     (ρ : SubState (Workspace B E)) :
-    narrow v z h.1 (play svc shape hB j seeds read x b) ρ =
-      massAt v z h (rounds svc j seeds read v.publicKey x b t) ρ := by
+    narrow v z h.1 (play svc shape hB j seeds read cache x b) ρ =
+      massAt v z h (rounds svc j seeds read cache v.publicKey x b t) ρ := by
   induction x generalizing h b t ρ with
   | finish i g =>
     rw [play, rounds]
@@ -244,13 +244,15 @@ theorem agree : onSerial v svc shape hB j seeds read a b z ≤ onRounds v svc j 
   erw [hp, hp]
 
   apply le_of_eq
-  refine auxiliary v z (keysAt j v.publicKey seeds)
-    (calls_fits hB (keys_bound shape j _ seeds).2)
-    (fun keys => play svc shape hB j seeds read (a.main fun i => Spec.encPublicKey (keys i)) b)
-    (fun keys => rounds svc j seeds read v.publicKey (a.main fun i => Spec.encPublicKey (keys i)) b signatureLimit)
+  refine auxiliary v z (prepare j v.publicKey seeds)
+    (calls_fits hB (prepare_bound shape j _ seeds).2)
+    (fun keys => play svc shape hB j seeds read (fun i => (keys i).2)
+      (a.main fun i => Spec.encPublicKey (keys i).1) b)
+    (fun keys => rounds svc j seeds read (fun i => (keys i).2) v.publicKey
+      (a.main fun i => Spec.encPublicKey (keys i).1) b signatureLimit)
     start a.initial ?_
   intro keys h' he
-  exact same v z svc shape hB j seeds read h' _ b _ (by rw [he]; simp) _
+  exact same v z svc shape hB j seeds read (fun i => (keys i).2) h' _ b _ (by rw [he]; simp) _
 
 open QuantumProof.Routed
 include shape in
@@ -264,7 +266,6 @@ theorem fixed (wf : v.WellFormed)
   refine tsum_congr fun z => ?_
   simp only [Stop.score, Bool.false_eq_true, ↓reduceIte, mul_ite, mul_one, mul_zero]
   rfl
-
 
 open QuantumProof.AllHistory QuantumProof.Certificate QuantumProof.Ledger
 theorem cutWith (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
@@ -303,7 +304,6 @@ theorem cutWith (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
   unfold w
   push_cast
   ring
-
 
 theorem cut (life : Lifetime) (hw : L ≤ digestAttemptLimit) {c : ℚ}
     (hc : AllHistory.Certified 4 2 c) :
